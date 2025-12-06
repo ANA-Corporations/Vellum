@@ -12,7 +12,7 @@
 
     <top>
         <HBox fx:id="App_Name" prefHeight="35" styleClass="top-bar">
-            <Label text="YaarX" styleClass="App-Name" />
+            <Label text="Vellum" styleClass="App-Name" />
         </HBox>
     </top>
 

@@ -9,7 +9,7 @@ public class Main extends Application {
         // CHANGED: Load LoginUI instead of ChatUI
         FXMLLoader loader = new FXMLLoader(getClass().getResource("LoginUI.fxml"));
         stage.setScene(new Scene(loader.load()));
-        stage.setTitle("YaarX - Login"); // Initial Title
+        stage.setTitle("Vellum - Login"); // Initial Title
         stage.show();
     }
 

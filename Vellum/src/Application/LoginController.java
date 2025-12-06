@@ -107,7 +107,7 @@ public class LoginController {
 
             stage.setScene(scene);
             stage.centerOnScreen();
-            stage.setTitle("YaarX - Logged in as " + username);
+            stage.setTitle("Vellum - Logged in as " + username);
         } catch (IOException e) {
             e.printStackTrace();
         }
