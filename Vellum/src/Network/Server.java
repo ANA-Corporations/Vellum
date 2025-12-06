@@ -10,7 +10,7 @@ public class Server {
 
         // --- 1. INITIALIZE DATABASE ---
         System.out.println("------------------------------------------------");
-        System.out.println("Initializing YaarX Server...");
+        System.out.println("Initializing Vellum Server...");
         try {
             // CHANGED: Call initialize() instead of testConnection()
             // This will CREATE the database if it is missing.
