@@ -73,6 +73,7 @@ public class ClientHandler extends Thread {
                                 // 2. Send User List
                                 StringBuilder sentence = new StringBuilder("USER_LIST:");
                                 for (String u : clients.keySet()) sentence.append(u).append(",");
+
                                 chatOutput.writeUTF("SYSTEM|Server| |" + sentence.toString());
 
                                 // 3. Send History
