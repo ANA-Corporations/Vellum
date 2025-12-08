@@ -63,6 +63,18 @@ public class ChatController {
         setupListViews();
         setupInputHandlers();
 
+        // --- ADD THIS BLOCK HERE ---
+        // Initially hide the button (just in case FXML didn't)
+        sendButton.setVisible(false);
+        sendButton.setManaged(false);
+
+        // Listen for typing
+        inputField.textProperty().addListener((observable, oldValue, newValue) -> {
+            boolean hasText = !newValue.trim().isEmpty();
+            sendButton.setVisible(hasText);
+            sendButton.setManaged(hasText);
+        });
+
         // NOTE: We do NOT connect here anymore. We wait for LoginController.
     }
 

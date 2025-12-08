@@ -80,7 +80,7 @@ public class Client {
         chatOutput.flush();
     }
 
-    public void sendFile(String recipient, File file) throws IOException {
+    public  synchronized void sendFile(String recipient, File file) throws IOException {
         fileOutput.writeUTF(recipient + "|" + file.getName());
         fileOutput.writeLong(file.length());
         FileHandler.sendFile(file, fileOutput);

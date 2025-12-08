@@ -62,13 +62,13 @@ public class ClientHandler extends Thread {
 
                                 // --- THE DELAY FIX ---
                                 // Wait 500ms to give Client time to load the Chat Window
-                                try { Thread.sleep(50); } catch (InterruptedException e) {}
+                                try { Thread.sleep(500); } catch (InterruptedException e) {}
 
                                 // --- NOW SEND DATA ---
 
                                 // 1. Add to Map & Broadcast
                                 synchronized (clients) { clients.put(username, this); }
-                                broadcastSystem("USER_JOIN:" + username);
+                                //broadcastSystem("USER_JOIN:" + username);
 
                                 // 2. Send User List
                                 StringBuilder sentence = new StringBuilder("USER_LIST:");
@@ -122,9 +122,6 @@ public class ClientHandler extends Thread {
             // Start File Thread
             new Thread(this::handleFileStream).start();
 
-
-            // Start handling files in background
-            new Thread(this::handleFileStream).start();
 
             // --- 3. MESSAGE LOOP ---
             while (true) {
@@ -221,10 +218,28 @@ public class ClientHandler extends Thread {
                 System.out.println("DEBUG: Receiving file header: " + header); // DEBUG PRINT
 
                 String[] parts = header.split("\\|");
+
+                if (parts.length < 2) {
+                    System.err.println("ERROR: Invalid header format received. Skipping.");
+                    // We have to skip the file data to get back in sync,
+                    // but since we don't trust the header, we might not trust 'size' either.
+                    // Ideally, discard 'size' bytes or disconnect.
+                    // For now, let's just continue and hope the stream realigns
+                    try {
+                        long skipped = 0;
+                        while(skipped < size) {
+                            skipped += fileInput.skip(size - skipped);
+                        }
+                    } catch (IOException e) {
+                        break; // Stream is dead
+                    }
+                    continue;
+                }
                 String recipient = parts[0];
                 String fileName = parts[1];
 
-                File tempFile = new File("SERVER_TEMP_" + fileName);
+                String uniqueName = "SERVER_TEMP_" + java.util.UUID.randomUUID() + "_" + fileName;
+                File tempFile = new File(uniqueName);
 
                 // 2. Receive File
                 FileHandler.receiveFile(tempFile.getAbsolutePath(), fileInput, size, null);
@@ -243,6 +258,7 @@ public class ClientHandler extends Thread {
 
                 // 3. Forward to Recipient
                 System.out.println("DEBUG: Forwarding to " + recipient); // DEBUG PRINT
+                try {
 
                 if (recipient.equalsIgnoreCase("Global")) {
                     for (String user : clients.keySet()) {
@@ -253,14 +269,22 @@ public class ClientHandler extends Thread {
                 } else if (clients.containsKey(recipient)) {
                     clients.get(recipient).sendFileToClient(username, fileName, tempFile);
                 }
+                }
+                finally {
+                    if (tempFile != null && tempFile.exists()) tempFile.delete();
+                }
 
-                if (tempFile.exists()) tempFile.delete();
                 System.out.println("DEBUG: Cycle complete."); // DEBUG PRINT
             }
-        } catch (IOException e) {
-            System.out.println("DEBUG: File Stream Disconnected");
+        } catch (SocketException | EOFException e) {
+            System.out.println("DEBUG: File system stopped for " + username + " (Disconnect)");
+
+        }catch (IOException e) {
+            System.err.println("Error in file stream: " + e.getMessage());
         }
+
     }
+
 
     private void clientCommands(String command) throws IOException {
         if (command.equalsIgnoreCase("/bye")) {
@@ -299,6 +323,8 @@ public class ClientHandler extends Thread {
             this.fileOutput.writeLong(file.length());
             FileHandler.sendFile(file, this.fileOutput);
             this.fileOutput.flush();
-        } catch (IOException e) {}
+        } catch (IOException e) {
+            System.err.println("Error sending file to client: " + e.getMessage());
+        }
     }
 }
