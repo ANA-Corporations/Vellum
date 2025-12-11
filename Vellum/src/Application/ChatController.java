@@ -37,6 +37,9 @@ public class ChatController {
     private String myUsername;
     private boolean isLoggedIn = false;
     private String myPassword;
+    // NEW: AI Mode Flags
+    private boolean isAiMode = false;
+    private ObservableList<MessageModel> aiHistory = FXCollections.observableArrayList();
 
     // Stores the list of messages for every user you talk to
     private Map<String, ObservableList<MessageModel>> chatHistory = new HashMap<>();
@@ -136,6 +139,15 @@ public class ChatController {
             String sender = parts[1];
             String time = parts[2];
             String content = parts[3];
+            // --- NEW: AI RESPONSE HANDLING ---
+            if (sender.equals("Vellum AI")) {
+                aiHistory.add(new MessageModel("Vellum AI", content, time, false));
+                // If we are currently looking at the AI, scroll to bottom
+                if (isAiMode) {
+                    messageList.scrollTo(aiHistory.size() - 1);
+                }
+                return; // Stop processing
+            }
             addMessageToChat(sender, new MessageModel(sender, content, time, false));
         }
         else if (type.equals("HISTORY")) {
@@ -238,7 +250,21 @@ public class ChatController {
     private void sendMessage() {
         String text = inputField.getText().trim();
         if (text.isEmpty() || !isLoggedIn) return;
+        // --- NEW: AI MODE CHECK ---
+        if (isAiMode) {
+            try {
+                // Protocol: "Vellum AI:Message" -> ClientHandler intercepts this
+                client.sendMessage("Vellum AI:" + text);
 
+                String time = LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a"));
+                aiHistory.add(new MessageModel("You", text, time, true));
+                inputField.clear();
+                messageList.scrollTo(aiHistory.size() - 1);
+            } catch (Exception e) {
+                aiHistory.add(new MessageModel("System", "Failed to reach AI.", "", false));
+            }
+            return; // Stop here, don't run normal logic
+        }
         String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
 
         // Protocol: "RECIPIENT:MESSAGE"
@@ -312,7 +338,11 @@ public class ChatController {
     private void setupListViews() {
         // LISTENER FOR SWITCHING CHATS
         usersList.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            // Only run this if a valid user is selected (avoids null errors when we clearSelection)
             if (newVal != null) {
+                // FORCE AI MODE OFF
+                isAiMode = false;
+
                 String key = cleanUserName(newVal);
                 if (!chatHistory.containsKey(key)) {
                     chatHistory.put(key, FXCollections.observableArrayList());
@@ -493,31 +523,31 @@ public class ChatController {
     }
 
     @FXML
-    private void openAIChat() {
-        String aiName = "Vellum AI";
+    private void toggleAIMode() {
+        if (isAiMode) {
+            // TOGGLE OFF: Go back to Global
+            isAiMode = false;
+            usersList.getSelectionModel().select("Global");
+            // The listener on usersList will handle switching the view back to Global chat
+        } else {
+            // TOGGLE ON: Switch to AI
+            isAiMode = true;
 
-        // 1. Add to list if not exists
-        boolean exists = usersList.getItems().stream()
-                .anyMatch(u -> cleanUserName(u).equalsIgnoreCase(aiName));
+            // 1. Visually deselect real users
+            usersList.getSelectionModel().clearSelection();
 
-        if (!exists) {
-            // Add at top (index 1, below Global)
-            usersList.getItems().add(1, aiName);
-            // Init memory for this chat view
-            chatHistory.put(aiName, FXCollections.observableArrayList());
-        }
+            // 2. Switch the view to AI History
+            messageList.setItems(aiHistory);
+            messageList.scrollTo(aiHistory.size() - 1);
 
-        // 2. Select it
-        // Find the exact string in the list to select it correctly
-        for(String s : usersList.getItems()) {
-            if(cleanUserName(s).equalsIgnoreCase(aiName)) {
-                usersList.getSelectionModel().select(s);
-                break;
+            // 3. Clear input focus
+            inputField.requestFocus();
+
+            // Optional: Add a system note if empty
+            if (aiHistory.isEmpty()) {
+                aiHistory.add(new MessageModel("System", "Vellum AI Connected. Ask away!", "", false));
             }
         }
-
-        // 3. Focus input
-        inputField.requestFocus();
     }
 
     private String getUserColor(String username) {

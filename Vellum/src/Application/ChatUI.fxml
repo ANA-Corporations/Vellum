@@ -27,7 +27,7 @@
 
             <Label text="Users Online" styleClass="sidebar-title"/>
             <Button text="✨ Vellum AI"
-                    onAction="#openAIChat"
+                    onAction="#toggleAIMode"
                     style="-fx-background-color: #5865F2; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-maxWidth: Infinity;" />
             <ListView fx:id="usersList"
                       VBox.vgrow="ALWAYS"/>
