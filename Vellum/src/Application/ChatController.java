@@ -370,17 +370,29 @@ public class ChatController {
                         bubble.getChildren().addAll(textFlow, timeLbl);
                     } else if (msg.sender.equals("System")) {
                         row.setAlignment(Pos.CENTER);
-                        bubble.setStyle("-fx-background-color: #202c33; -fx-background-radius: 10px; -fx-padding: 5px;");
-                        text.setFill(Color.YELLOW);
+                        bubble.setStyle("-fx-background-color: transparent ; -fx-padding: 2px;");
+                        // 3. Style the text: Small, Gray, Italic
+                        text.setFill(Color.web("#95a5a6")); // Soft Gray
+                        text.setStyle("-fx-font-size: 15px; -fx-font-style: italic;");
+
                         bubble.getChildren().addAll(textFlow);
                     } else {
+
+                        // OTHER USER MESSAGE (Left Side)
                         row.setAlignment(Pos.CENTER_LEFT);
                         bubble.setStyle("-fx-background-color: #202c33; -fx-background-radius: 10px 10px 10px 0px; -fx-padding: 8px;");
-                        Label nameLbl = new Label(msg.sender);
-                        nameLbl.setStyle("-fx-text-fill: #e67e22; -fx-font-weight: bold; -fx-font-size: 10px;");
 
-                        // Add Name -> Then Text -> Then Time
+                        // --- NEW LOGIC: DYNAMIC COLORS ---
+                        Label nameLbl = new Label(msg.sender);
+
+                        // Get the unique color for this user
+                        String userColor = getUserColor(msg.sender);
+
+                        // Apply the color
+                        nameLbl.setStyle("-fx-text-fill: " + userColor + "; -fx-font-weight: bold; -fx-font-size: 10px;");
+
                         bubble.getChildren().addAll(nameLbl, textFlow, timeLbl);
+                        // ---------------------------------
                     }
                     row.getChildren().add(bubble);
                     setGraphic(row);
@@ -399,7 +411,9 @@ public class ChatController {
     private void handleLeaveAction(){
         if (client!=null && isLoggedIn){
             try
-            {client.sendMessage("/bye");}
+            {client.sendMessage("/bye");
+            isLoggedIn = false;
+            }
             catch (Exception e){
                 System.out.println("Server already disconnected or error sending bye: " + e.getMessage());
             }
@@ -504,6 +518,27 @@ public class ChatController {
 
         // 3. Focus input
         inputField.requestFocus();
+    }
+
+    private String getUserColor(String username) {
+        // 1. A palette of bright/neon colors suitable for dark themes
+        String[] colors = {
+                "#E74C3C", // Red
+                "#E67E22", // Orange
+                "#F1C40F", // Yellow
+                "#2ECC71", // Emerald Green
+                "#1ABC9C", // Teal
+                "#3498DB", // Blue
+                "#9B59B6", // Purple
+                "#FF7979", // Pink
+                "#BADC58"  // Lime
+        };
+
+        // 2. Use the username's hash code to pick an index
+        // Math.abs ensures we don't get negative numbers
+        int index = Math.abs(username.hashCode()) % colors.length;
+
+        return colors[index];
     }
 
     // INTERNAL MODEL
