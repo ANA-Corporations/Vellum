@@ -1,0 +1,141 @@
+/* ===========================
+   GLOBAL ROOT
+=========================== */
+.root {
+    -fx-background-color: #1e1f22;
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+
+}
+
+/*Top Bar*/
+.App-Name{
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    }
+
+/* ===========================
+   SIDEBAR
+=========================== */
+.sidebar {
+    -fx-background-color: #2f3136;
+    -fx-padding: 14;
+}
+
+.sidebar-title {
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+/* Users list */
+#usersList {
+    -fx-background-color: #36393f;
+    -fx-control-inner-background: #36393f;
+    -fx-text-fill: white;
+}
+
+#usersList .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+    -fx-padding: 8 10;
+}
+
+#usersList .list-cell:filled:hover {
+    -fx-background-color: #40444b;
+}
+
+/* ===========================
+   MESSAGE LIST
+=========================== */
+
+.message-list {
+    -fx-background-color: #36393f;
+    -fx-control-inner-background: #36393f;
+}
+
+.message-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #dcddde;
+    -fx-padding: 6 12;
+    -fx-font-size: 14px;
+}
+
+/* ===========================
+   CHATGPT INPUT AREA
+=========================== */
+
+.chatgpt-bar {
+
+    -fx-padding: 14 0;
+    -fx-alignment: center;
+}
+
+/* Capsule shape wrapper like ChatGPT */
+.chatgpt-input-wrapper {
+    -fx-background-color: #2a2a2a;
+    -fx-background-radius: 22px;
+    -fx-padding: 8 14;
+    -fx-border-color: #3a3a3a;
+    -fx-border-radius: 22px;
+    -fx-border-width: 1;
+}
+
+/* Actual input field inside capsule */
+.chatgpt-input {
+    -fx-background-color: transparent;
+    -fx-background-radius: 20px;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+    -fx-padding: 6 10;
+    -fx-prompt-text-fill: #8a8a8a;
+}
+
+/* ===========================
+   SEND BUTTON (ChatGPT style)
+=========================== */
+
+.chatgpt-send-btn {
+    -fx-background-color: #0a84ff;
+    -fx-background-radius: 50%;
+    -fx-min-width: 42px;
+    -fx-min-height: 42px;
+    -fx-max-width: 42px;
+    -fx-max-height: 42px;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+    -fx-alignment: center;
+}
+
+.chatgpt-send-btn:hover {
+    -fx-background-color: #006fe0;
+}
+
+.chatgpt-send-btn:pressed {
+    -fx-background-color: #005bbd;
+}
+
+.send-icon {
+    -fx-text-fill: white;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+/* ===========================
+   CHAT BUBBLES (OPTIONAL)
+=========================== */
+
+.message-mine {
+    -fx-background-color: #005bbd;
+    -fx-background-radius: 14;
+    -fx-padding: 10;
+    -fx-text-fill: white;
+}
+
+.message-other {
+    -fx-background-color: #2f2f2f;
+    -fx-background-radius: 14;
+    -fx-padding: 10;
+    -fx-text-fill: #dddddd;
+}

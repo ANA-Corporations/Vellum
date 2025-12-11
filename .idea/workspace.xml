@@ -4,7 +4,37 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5ae00c32-9a55-4177-8366-857662064aff" name="Changes" comment="&#10;Resolved Duplication in User lists and File transfer Errors and bugs" />
+    <list default="true" id="5ae00c32-9a55-4177-8366-857662064aff" name="Changes" comment="&#10;Resolved Duplication in User lists and File transfer Errors and bugs">
+      <change afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/.idea/misc.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/.idea/modules.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/.idea/workspace.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/encodings.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/misc.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/shelf/Changes.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/shelf/Changes/shelved.patch" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/vcs.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.idea/workspace.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.mvn/wrapper/maven-wrapper.jar" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/.mvn/wrapper/maven-wrapper.properties" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/mvnw" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/mvnw.cmd" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/pom.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Application/ChatController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Application/ChatUI.fxml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Application/LoginController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Application/LoginUI.fxml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Application/Main.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Application/Style.css" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Network/Client.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Network/ClientHandler.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Network/DatabaseManager.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Network/FileHandler.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Network/Server.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Vellum/src/Network/ServerHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,12 +62,12 @@
     &quot;assignee&quot;: &quot;Afnan-Hassan-Yousafzai&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/Afnan-Hassan-Yousafzai/Distributed-Session-Oriented-Exchange-System.git&quot;,
-    &quot;accountId&quot;: &quot;76aa5cd5-c733-4261-9221-31f11ad13507&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/Afnan-Hassan-Yousafzai/Distributed-Session-Oriented-Exchange-System.git",
+    "accountId": "ef0bcdc4-5fba-4b56-9850-f01339331edc"
   }
-}</component>
+}]]></component>
   <component name="MavenImportPreferences">
     <option name="generalSettings">
       <MavenGeneralSettings>
@@ -63,6 +93,7 @@
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "git-widget-placeholder": "Merging main",
     "ignore.virus.scanning.warn.message": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "C:/Users/FANI/Desktop/Vellum",
