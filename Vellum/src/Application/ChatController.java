@@ -3,7 +3,9 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -18,6 +20,14 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import javafx.animation.Animation;
+import javafx.animation.RotateTransition;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
+import javafx.scene.paint.Color;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 
 public class ChatController {
 
@@ -293,14 +303,39 @@ public class ChatController {
     private void sendFileAction() {
         FileChooser fileChooser = new FileChooser();
         File selectedFile = fileChooser.showOpenDialog(null);
+
         if (selectedFile != null) {
             String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
+
+            // 1. Save Original State
+            Node originalGraphic = fileButton.getGraphic();
+            String originalText = fileButton.getText();
+            String originalStyle = fileButton.getStyle();
+
+            // 2. USE THE CUSTOM SPINNER
+            StackPane customSpinner = createCustomSpinner();
+
+            // 3. Apply to Button
+            fileButton.setGraphic(customSpinner);
+            fileButton.setText("");
+            fileButton.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;");
+            fileButton.setDisable(true);
+
+            // 4. Start Upload
             new Thread(() -> {
                 try {
                     client.sendFile(currentChat, selectedFile);
                     Platform.runLater(() -> addSystemMessage("File sent to " + currentChat));
                 } catch (Exception e) {
-                    Platform.runLater(() -> addSystemMessage("Error: " + e.getMessage()));
+                    Platform.runLater(() -> addSystemMessage("Error sending file: " + e.getMessage()));
+                } finally {
+                    Platform.runLater(() -> {
+                        // 5. Restore Original State
+                        fileButton.setGraphic(originalGraphic);
+                        fileButton.setText(originalText);
+                        fileButton.setStyle(originalStyle);
+                        fileButton.setDisable(false);
+                    });
                 }
             }).start();
         }
@@ -575,5 +610,39 @@ public class ChatController {
     private static class MessageModel {
         String sender; String content; String time; boolean isSelf;
         public MessageModel(String s, String c, String t, boolean i) { sender=s; content=c; time=t; isSelf=i; }
+    }
+
+
+    // Helper to create a custom NEON spinner
+    private StackPane createCustomSpinner() {
+        // 1. Create a partial circle (Arc)
+        Arc arc = new Arc();
+        arc.setRadiusX(15); // Width
+        arc.setRadiusY(15); // Height
+        arc.setStartAngle(0);
+        arc.setLength(270); // 270 degrees (leaves a gap so you see it spinning)
+        arc.setType(ArcType.OPEN);
+        arc.setFill(null); // No inside color
+
+        // 2. Make it BRIGHT NEON
+        arc.setStroke(Color.web("#ffffff")); // Neon Green (Change to #00FFFF for Cyan)
+        arc.setStrokeWidth(4); // Thicker line for better visibility
+
+        // 3. Add a Glow Effect (Key for brightness)
+        DropShadow glow = new DropShadow();
+        glow.setColor(Color.web("#ffffff")); // Same neon color
+        glow.setRadius(20);
+        glow.setSpread(0.6); // Makes the glow intense
+        arc.setEffect(glow);
+
+        // 4. Create the Animation
+        RotateTransition rotate = new RotateTransition(Duration.seconds(1), arc);
+        rotate.setByAngle(360);
+        rotate.setCycleCount(Animation.INDEFINITE);
+        rotate.setInterpolator(javafx.animation.Interpolator.LINEAR);
+        rotate.play();
+
+        // 5. Wrap in a Pane and return
+        return new StackPane(arc);
     }
 }
