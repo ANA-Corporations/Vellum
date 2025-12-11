@@ -13,6 +13,9 @@
     <top>
         <HBox fx:id="App_Name" prefHeight="35" styleClass="top-bar">
             <Label text="Vellum" styleClass="App-Name" />
+            <Button fx:id="leaveButton" onAction="#handleLeaveAction" text="Leave" ></Button>
+
+            <Button fx:id="reconnectButton" onAction="#handleReconnectAction" text="Reconnect" ></Button>
         </HBox>
     </top>
 

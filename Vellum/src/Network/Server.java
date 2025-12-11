@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 public class Server {
     public static void main(String[] args){
-        final String IP = "10.210.215.201";
+        final String IP = "192.168.71.189";
         final int chatPort = 19239;
         final int filePort = 5000;
 

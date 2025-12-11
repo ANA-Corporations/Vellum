@@ -13,6 +13,7 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.stage.FileChooser;
 import java.io.File;
+import java.io.IOException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -26,6 +27,8 @@ public class ChatController {
     @FXML private Button sendButton;
     @FXML private Button fileButton;
     @FXML private VBox chatBarWrapper;
+    @FXML Button leaveButton ;
+    @FXML Button reconnectButton ;
 
     private ProgressBar fileProgressBar;
     private Label progressLabel;
@@ -33,6 +36,7 @@ public class ChatController {
     private Client client;
     private String myUsername;
     private boolean isLoggedIn = false;
+    private String myPassword;
 
     // Stores the list of messages for every user you talk to
     private Map<String, ObservableList<MessageModel>> chatHistory = new HashMap<>();
@@ -81,9 +85,10 @@ public class ChatController {
     /**
      * CALLED BY LOGINCONTROLLER: Receives the active connection and username.
      */
-    public void setAuthenticatedClient(Client activeClient, String username) {
+    public void setAuthenticatedClient(Client activeClient, String username,String password) {
         this.client = activeClient;
         this.myUsername = username;
+        this.myPassword= password;
         this.isLoggedIn = true;
 
         // 1. Switch the Listener to THIS controller
@@ -107,6 +112,7 @@ public class ChatController {
 
     // --- MESSAGE HANDLER ---
     private void handleIncomingMessage(String rawMessage) {
+        //System.out.println("DEBUG CLIENT RECEIVED: " + rawMessage);
         String[] parts = rawMessage.split("\\|", 5); // Split up to 5 parts to be safe
 
         // Basic sanity check
@@ -374,6 +380,87 @@ public class ChatController {
         inputField.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.ENTER) { event.consume(); sendMessage(); }
         });
+    }
+@FXML
+    private void handleLeaveAction(){
+        if (client!=null && isLoggedIn){
+            try
+            {client.sendMessage("/bye");}
+            catch (Exception e){
+                System.out.println("Server already disconnected or error sending bye: " + e.getMessage());
+            }
+        }
+        //Platform.exit();
+        //System.exit(0);
+    }
+
+    @FXML
+    private void handleReconnectAction() {
+        reconnectButton.setDisable(true);
+        new Thread(() -> {
+            try {
+                Platform.runLater(() -> addSystemMessage("Attempting to reconnect..."));
+
+                // --- CRITICAL STEP 1: CREATE NEW CLIENT INSTANCE ---
+                // We pass 'null' for listeners initially, we will set them in a moment.
+                Client newClient = new Client(null, null);
+
+                addSystemMessage("1");
+
+                // --- CRITICAL STEP 2: SETUP LISTENERS BEFORE CONNECTING ---
+                // We need to define what happens when messages arrive on this NEW client
+                newClient.setMessageListener(msg -> Platform.runLater(() -> handleIncomingMessage(msg)));
+
+                newClient.setProgressListener((fileName, percent) ->
+                        Platform.runLater(() -> updateProgress(fileName, percent))
+                );
+                addSystemMessage("2");
+                // --- STEP 3: CONNECT (This starts the new threads inside Client.java) ---
+                // Note: Your Client.java uses TWO ports (chatPort, filePort).
+                // Based on your previous code, chat is 19239. I am assuming file is 19240.
+                // CHECK YOUR SERVER CONSTANTS FOR THE FILE PORT!
+                int chatPort = 19239;
+                int filePort = 5000; // <--- UPDATE THIS IF DIFFERENT ON SERVER
+
+                newClient.connect("127.0.0.1", chatPort, filePort);
+                addSystemMessage("3");
+                // --- STEP 4: UPDATE CONTROLLER REFERENCE ---
+                this.client = newClient;
+
+                // --- STEP 5: RE-AUTHENTICATE ---
+                // The server treats this as a fresh connection, so we must log in again.
+                client.sendMessage("AUTH|LOGIN|" + myUsername + "|" + myPassword);
+                addSystemMessage("3");
+                // --- STEP 6: FORCE UPDATE LIST ---
+                // Wait a moment for login to process, then ask for the user list
+
+                //client.sendMessage("/list");
+                addSystemMessage("5");
+                Platform.runLater(() -> {
+                    isLoggedIn = true;
+                    addSystemMessage("Reconnected successfully!");
+                    usersList.getItems().clear();
+
+                    usersList.getItems().add("Global");
+                    usersList.getItems().add(myUsername + " (You)");
+                    try {
+                        addSystemMessage("6");
+                        Thread.sleep(500);
+                        client.sendMessage("/list");
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                    reconnectButton.setDisable(false); // Re-enable if you disabled it
+                });
+
+            } catch (Exception e) {
+                Platform.runLater(() -> addSystemMessage("Reconnect failed: " + e.getMessage()));
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     // INTERNAL MODEL

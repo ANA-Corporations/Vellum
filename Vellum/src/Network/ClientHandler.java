@@ -62,12 +62,17 @@ public class ClientHandler extends Thread {
 
                                 // --- THE DELAY FIX ---
                                 // Wait 500ms to give Client time to load the Chat Window
-                                try { Thread.sleep(500); } catch (InterruptedException e) {}
+                                try {
+                                    Thread.sleep(500);
+                                } catch (InterruptedException e) {
+                                }
 
                                 // --- NOW SEND DATA ---
 
                                 // 1. Add to Map & Broadcast
-                                synchronized (clients) { clients.put(username, this); }
+                                synchronized (clients) {
+                                    clients.put(username, this);
+                                }
                                 //broadcastSystem("USER_JOIN:" + username);
 
                                 // 2. Send User List
@@ -78,8 +83,10 @@ public class ClientHandler extends Thread {
 
                                 // 3. Send History
                                 List<String> history = DatabaseManager.getFullHistory(username);
-                                for (String histMsg : history) {
-                                    chatOutput.writeUTF(histMsg);
+                                if (!(username.equalsIgnoreCase("server"))) {
+                                    for (String histMsg : history) {
+                                        chatOutput.writeUTF(histMsg);
+                                    }
                                 }
                             }
                         } else {
@@ -106,7 +113,7 @@ public class ClientHandler extends Thread {
             }
 
             // Debug Print (So we know it happened)
-            System.out.println("DEBUG: User '" + username + "' added to map. Total users: " + clients.size());
+           // System.out.println("DEBUG: User '" + username + "' added to map. Total users: " + clients.size());
 
             // 2. Notify everyone (including the new user)
             broadcastSystem("USER_JOIN:" + username);
@@ -290,6 +297,7 @@ public class ClientHandler extends Thread {
     private void clientCommands(String command) throws IOException {
         if (command.equalsIgnoreCase("/bye")) {
             cSocket.close();
+            fSocket.close();
         }
         else if (command.equalsIgnoreCase("/list")) {
             // FIX: Send the list in the correct "USER_LIST:name,name," format

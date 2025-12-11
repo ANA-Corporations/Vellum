@@ -19,7 +19,8 @@ public class LoginController {
     @FXML private ProgressIndicator loadingSpinner;
 
     private Client client;
-
+    String u;
+    String p;
     // Connect to server immediately when window opens
     @FXML
     public void initialize() {
@@ -44,8 +45,8 @@ public class LoginController {
 
     @FXML
     private void handleLogin() {
-        String u = userField.getText().trim();
-        String p = passField.getText().trim();
+        u = userField.getText().trim();
+        p = passField.getText().trim();
         if(u.isEmpty() || p.isEmpty()) { statusLabel.setText("Fields cannot be empty"); return; }
 
         sendAuth("LOGIN", u, p);
@@ -53,8 +54,8 @@ public class LoginController {
 
     @FXML
     private void handleRegister() {
-        String u = userField.getText().trim();
-        String p = passField.getText().trim();
+         u = userField.getText().trim();
+         p = passField.getText().trim();
         if(u.isEmpty() || p.isEmpty()) { statusLabel.setText("Fields cannot be empty"); return; }
 
         sendAuth("REGISTER", u, p);
@@ -103,7 +104,7 @@ public class LoginController {
 
             // PASS THE CONNECTED CLIENT TO THE MAIN CHAT
             ChatController chatCtrl = loader.getController();
-            chatCtrl.setAuthenticatedClient(client, username);
+            chatCtrl.setAuthenticatedClient(client, username,p);
 
             stage.setScene(scene);
             stage.centerOnScreen();
