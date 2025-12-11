@@ -478,6 +478,34 @@ public class ChatController {
         }
     }
 
+    @FXML
+    private void openAIChat() {
+        String aiName = "Vellum AI";
+
+        // 1. Add to list if not exists
+        boolean exists = usersList.getItems().stream()
+                .anyMatch(u -> cleanUserName(u).equalsIgnoreCase(aiName));
+
+        if (!exists) {
+            // Add at top (index 1, below Global)
+            usersList.getItems().add(1, aiName);
+            // Init memory for this chat view
+            chatHistory.put(aiName, FXCollections.observableArrayList());
+        }
+
+        // 2. Select it
+        // Find the exact string in the list to select it correctly
+        for(String s : usersList.getItems()) {
+            if(cleanUserName(s).equalsIgnoreCase(aiName)) {
+                usersList.getSelectionModel().select(s);
+                break;
+            }
+        }
+
+        // 3. Focus input
+        inputField.requestFocus();
+    }
+
     // INTERNAL MODEL
     private static class MessageModel {
         String sender; String content; String time; boolean isSelf;

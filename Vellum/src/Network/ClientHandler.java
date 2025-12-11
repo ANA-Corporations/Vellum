@@ -162,6 +162,16 @@ public class ClientHandler extends Thread {
                     } else {
                         privateMessageRaw(recipient, "PRIVATE|" + username + "|" + time + "|" + msgBody);
                     }
+                    //AI Input/Output
+                    if (recipient.equalsIgnoreCase("Vellum AI")) {
+                        // 1. Ask AI (Blocking)
+                        String aiResponse = OllamaService.askAI(username, msgBody);
+
+                        // 2. Send back to User
+                        chatOutput.writeUTF("PRIVATE|Vellum AI|" + time + "|" + aiResponse);
+
+                        // We do NOT save to DB yet.
+                    }
                 }
             }
         } catch (IOException e) {
