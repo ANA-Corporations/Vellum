@@ -4,13 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5ae00c32-9a55-4177-8366-857662064aff" name="Changes" comment="&#10;Resolved Duplication in User lists and File transfer Errors and bugs">
+    <list default="true" id="5ae00c32-9a55-4177-8366-857662064aff" name="Changes" comment="Added Leave And reconnet Functionality now user can leave or reconect without closing the program forcefully:)">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Application/ChatController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Application/ChatController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Application/ChatUI.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/Application/ChatUI.fxml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Application/LoginController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Application/LoginController.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Network/ClientHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Network/ClientHandler.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Network/Server.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Network/Server.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -159,7 +156,15 @@
       <option name="project" value="LOCAL" />
       <updated>1765222563469</updated>
     </task>
-    <option name="localTasksCounter" value="8" />
+    <task id="LOCAL-00008" summary="Added Leave And reconnet Functionality now user can leave or reconect without closing the program forcefully:)">
+      <option name="closed" value="true" />
+      <created>1765461530797</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1765461530797</updated>
+    </task>
+    <option name="localTasksCounter" value="9" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -179,6 +184,7 @@
     <MESSAGE value="init commit Version 2 YaarX" />
     <MESSAGE value="Resolved Duplication in User lists and File transfer Errors and bugs" />
     <MESSAGE value="&#10;Resolved Duplication in User lists and File transfer Errors and bugs" />
-    <option name="LAST_COMMIT_MESSAGE" value="&#10;Resolved Duplication in User lists and File transfer Errors and bugs" />
+    <MESSAGE value="Added Leave And reconnet Functionality now user can leave or reconect without closing the program forcefully:)" />
+    <option name="LAST_COMMIT_MESSAGE" value="Added Leave And reconnet Functionality now user can leave or reconect without closing the program forcefully:)" />
   </component>
 </project>

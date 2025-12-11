@@ -186,8 +186,11 @@ public class ChatController {
         } else if (command.startsWith("USER_LEFT:")) {
             String leftUser = command.substring("USER_LEFT:".length());
             usersList.getItems().removeIf(u -> u.equalsIgnoreCase(leftUser));
+            addSystemMessage(leftUser + " left the chat.");
         } else {
-            addSystemMessage(command);
+            if (command != null && !command.trim().isEmpty()) {
+                addSystemMessage(command);
+            }
         }
     }
 
@@ -251,7 +254,9 @@ public class ChatController {
 
             String time = LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a"));
             // Manually add my own message to the UI
+            if (!text.startsWith("/")) {
             addMessageToChat(currentChat, new MessageModel("You", text, time, true));
+            }
             inputField.clear();
         } catch (Exception e) {
             addSystemMessage("Failed to send message!");
@@ -345,28 +350,37 @@ public class ChatController {
                 else {
                     VBox bubble = new VBox(3);
                     bubble.setMaxWidth(350);
+
+                    //creates message text
                     Text text = new Text(msg.content);
                     text.setFill(Color.WHITE);
                     TextFlow textFlow = new TextFlow(text);
-
+                    //creates the timetable
                     Label timeLbl = new Label(msg.time);
                     timeLbl.setStyle("-fx-font-size: 9px; -fx-text-fill: #b9bbbe;");
                     timeLbl.setAlignment(Pos.BOTTOM_RIGHT);
                     timeLbl.setMaxWidth(Double.MAX_VALUE);
 
-                    bubble.getChildren().addAll(textFlow, timeLbl);
+
                     HBox row = new HBox();
 
                     if (msg.isSelf) {
                         row.setAlignment(Pos.CENTER_RIGHT);
                         bubble.setStyle("-fx-background-color: #005c4b; -fx-background-radius: 10px 10px 0px 10px; -fx-padding: 8px;");
+                        bubble.getChildren().addAll(textFlow, timeLbl);
                     } else if (msg.sender.equals("System")) {
                         row.setAlignment(Pos.CENTER);
                         bubble.setStyle("-fx-background-color: #202c33; -fx-background-radius: 10px; -fx-padding: 5px;");
-                        timeLbl.setVisible(false);
+                        text.setFill(Color.YELLOW);
+                        bubble.getChildren().addAll(textFlow);
                     } else {
                         row.setAlignment(Pos.CENTER_LEFT);
                         bubble.setStyle("-fx-background-color: #202c33; -fx-background-radius: 10px 10px 10px 0px; -fx-padding: 8px;");
+                        Label nameLbl = new Label(msg.sender);
+                        nameLbl.setStyle("-fx-text-fill: #e67e22; -fx-font-weight: bold; -fx-font-size: 10px;");
+
+                        // Add Name -> Then Text -> Then Time
+                        bubble.getChildren().addAll(nameLbl, textFlow, timeLbl);
                     }
                     row.getChildren().add(bubble);
                     setGraphic(row);
@@ -396,71 +410,72 @@ public class ChatController {
 
     @FXML
     private void handleReconnectAction() {
-        reconnectButton.setDisable(true);
-        new Thread(() -> {
-            try {
-                Platform.runLater(() -> addSystemMessage("Attempting to reconnect..."));
+        if (!isLoggedIn) {
+            reconnectButton.setDisable(true);
+            new Thread(() -> {
+                try {
+                    Platform.runLater(() -> addSystemMessage("Attempting to reconnect..."));
 
-                // --- CRITICAL STEP 1: CREATE NEW CLIENT INSTANCE ---
-                // We pass 'null' for listeners initially, we will set them in a moment.
-                Client newClient = new Client(null, null);
+                    // --- CRITICAL STEP 1: CREATE NEW CLIENT INSTANCE ---
+                    // We pass 'null' for listeners initially, we will set them in a moment.
+                    Client newClient = new Client(null, null);
 
-                addSystemMessage("1");
+                    addSystemMessage("1");
 
-                // --- CRITICAL STEP 2: SETUP LISTENERS BEFORE CONNECTING ---
-                // We need to define what happens when messages arrive on this NEW client
-                newClient.setMessageListener(msg -> Platform.runLater(() -> handleIncomingMessage(msg)));
+                    // --- CRITICAL STEP 2: SETUP LISTENERS BEFORE CONNECTING ---
+                    // We need to define what happens when messages arrive on this NEW client
+                    newClient.setMessageListener(msg -> Platform.runLater(() -> handleIncomingMessage(msg)));
 
-                newClient.setProgressListener((fileName, percent) ->
-                        Platform.runLater(() -> updateProgress(fileName, percent))
-                );
-                addSystemMessage("2");
-                // --- STEP 3: CONNECT (This starts the new threads inside Client.java) ---
-                // Note: Your Client.java uses TWO ports (chatPort, filePort).
-                // Based on your previous code, chat is 19239. I am assuming file is 19240.
-                // CHECK YOUR SERVER CONSTANTS FOR THE FILE PORT!
-                int chatPort = 19239;
-                int filePort = 5000; // <--- UPDATE THIS IF DIFFERENT ON SERVER
+                    newClient.setProgressListener((fileName, percent) ->
+                            Platform.runLater(() -> updateProgress(fileName, percent))
+                    );
+                    addSystemMessage("2");
+                    // --- STEP 3: CONNECT (This starts the new threads inside Client.java) ---
+                    // Note: Your Client.java uses TWO ports (chatPort, filePort).
+                    // Based on your previous code, chat is 19239. I am assuming file is 19240.
+                    // CHECK YOUR SERVER CONSTANTS FOR THE FILE PORT!
+                    int chatPort = 19239;
+                    int filePort = 5000; // <--- UPDATE THIS IF DIFFERENT ON SERVER
 
-                newClient.connect("127.0.0.1", chatPort, filePort);
-                addSystemMessage("3");
-                // --- STEP 4: UPDATE CONTROLLER REFERENCE ---
-                this.client = newClient;
+                    newClient.connect("127.0.0.1", chatPort, filePort);
+                    addSystemMessage("3");
+                    // --- STEP 4: UPDATE CONTROLLER REFERENCE ---
+                    this.client = newClient;
 
-                // --- STEP 5: RE-AUTHENTICATE ---
-                // The server treats this as a fresh connection, so we must log in again.
-                client.sendMessage("AUTH|LOGIN|" + myUsername + "|" + myPassword);
-                addSystemMessage("3");
-                // --- STEP 6: FORCE UPDATE LIST ---
-                // Wait a moment for login to process, then ask for the user list
+                    // --- STEP 5: RE-AUTHENTICATE ---
+                    // The server treats this as a fresh connection, so we must log in again.
+                    client.sendMessage("AUTH|LOGIN|" + myUsername + "|" + myPassword);
+                    addSystemMessage("3");
+                    // --- STEP 6: FORCE UPDATE LIST ---
+                    // Wait a moment for login to process, then ask for the user list
 
-                //client.sendMessage("/list");
-                addSystemMessage("5");
-                Platform.runLater(() -> {
-                    isLoggedIn = true;
-                    addSystemMessage("Reconnected successfully!");
-                    usersList.getItems().clear();
+                    //client.sendMessage("/list");
+                    addSystemMessage("5");
+                    Platform.runLater(() -> {
+                        isLoggedIn = true;
+                        addSystemMessage("Reconnected successfully!");
+                        usersList.getItems().clear();
 
-                    usersList.getItems().add("Global");
-                    usersList.getItems().add(myUsername + " (You)");
-                    try {
-                        addSystemMessage("6");
-                        Thread.sleep(500);
-                        client.sendMessage("/list");
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                    catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
-                    reconnectButton.setDisable(false); // Re-enable if you disabled it
-                });
+                        usersList.getItems().add("Global");
+                        usersList.getItems().add(myUsername + " (You)");
+                        try {
+                            addSystemMessage("6");
+                            Thread.sleep(500);
+                            client.sendMessage("/list");
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        } catch (InterruptedException e) {
+                            throw new RuntimeException(e);
+                        }
+                        reconnectButton.setDisable(false); // Re-enable if you disabled it
+                    });
 
-            } catch (Exception e) {
-                Platform.runLater(() -> addSystemMessage("Reconnect failed: " + e.getMessage()));
-                e.printStackTrace();
-            }
-        }).start();
+                } catch (Exception e) {
+                    Platform.runLater(() -> addSystemMessage("Reconnect failed: " + e.getMessage()));
+                    e.printStackTrace();
+                }
+            }).start();
+        }
     }
 
     // INTERNAL MODEL

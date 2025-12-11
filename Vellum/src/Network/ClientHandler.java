@@ -319,7 +319,10 @@ public class ClientHandler extends Thread {
                 if (user.equalsIgnoreCase(u.username)) {
                     u.chatOutput.writeUTF("SYSTEM|Server| |Removed by Admin.");
                     u.forceRemoved = true;
+                    clients.remove(u.username);
+                    broadcastSystem("USER_LEFT:" + u.username);
                     u.cSocket.close();
+                    u.fSocket.close();
                     break;
                 }
             }
