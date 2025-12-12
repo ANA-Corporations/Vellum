@@ -73,20 +73,27 @@ public class ClientHandler extends Thread {
                                 synchronized (clients) {
                                     clients.put(username, this);
                                 }
+                                //new
+                                broadcastSystem("USER_JOIN:" + username);
+
                                 //broadcastSystem("USER_JOIN:" + username);
 
                                 // 2. Send User List
                                 StringBuilder sentence = new StringBuilder("USER_LIST:");
                                 for (String u : clients.keySet()) sentence.append(u).append(",");
-
                                 chatOutput.writeUTF("SYSTEM|Server| |" + sentence.toString());
 
-                                // 3. Send History
-                                List<String> history = DatabaseManager.getFullHistory(username);
-                                if (!(username.equalsIgnoreCase("server"))) {
+                                // 3. Send ALL Chat History (Global + Private)
+                                List<String> history = DatabaseManager.getAllHistory(username);
+                                if (!this.username.equalsIgnoreCase("Server")) {
                                     for (String histMsg : history) {
                                         chatOutput.writeUTF(histMsg);
                                     }
+                                    //new
+                                }
+                                List<String> aiHistory = DatabaseManager.getAIHistory(username);
+                                for (String aiMsg : aiHistory) {
+                                    chatOutput.writeUTF(aiMsg);
                                 }
                             }
                         } else {
@@ -154,7 +161,7 @@ public class ClientHandler extends Thread {
                     }
 
                     // SAVE TO DATABASE
-                    DatabaseManager.saveMessage(username, recipient, msgBody, false);
+                    DatabaseManager.saveMessage(username, recipient, msgBody);
 
                     if (recipient.equalsIgnoreCase("Global")) {
                         // Broadcast to everyone ELSE
@@ -163,14 +170,19 @@ public class ClientHandler extends Thread {
                         privateMessageRaw(recipient, "PRIVATE|" + username + "|" + time + "|" + msgBody);
                     }
                     //AI Input/Output
+                    //AI Input/Output
                     if (recipient.equalsIgnoreCase("Vellum AI")) {
-                        // 1. Ask AI (Blocking)
+                        // 1. Save User's Question to DB
+                        DatabaseManager.saveAIMessage(username, msgBody, true);
+
+                        // 2. Ask AI (Blocking)
                         String aiResponse = OllamaService.askAI(username, msgBody);
 
-                        // 2. Send back to User
-                        chatOutput.writeUTF("PRIVATE|Vellum AI|" + time + "|" + aiResponse);
+                        // 3. Save AI's Answer to DB
+                        DatabaseManager.saveAIMessage(username, aiResponse, false);
 
-                        // We do NOT save to DB yet.
+                        // 4. Send back to User
+                        chatOutput.writeUTF("PRIVATE|Vellum AI|" + time + "|" + aiResponse);
                     }
                 }
             }
@@ -264,14 +276,24 @@ public class ClientHandler extends Thread {
                 System.out.println("DEBUG: File received on server. Size: " + tempFile.length()); // DEBUG PRINT
 
                 // --- SAFE DATABASE LOGGING ---
+                // --- SAFE DATABASE LOGGING ---
                 try {
                     System.out.println("DEBUG: Attempting to save log to DB...");
-                    DatabaseManager.saveMessage(username, recipient, "File sent: " + fileName, true);
+
+                    // 1. Save a text notification so it appears in the chat history
+                    // (REMOVE the ', true' at the end)
+                    DatabaseManager.saveMessage(username, recipient, "File sent: " + fileName);
+
+                    // 2. Save the file metadata to the new 6th table
+                    // (This tracks the file size and name properly)
+                    DatabaseManager.saveFileTransfer(username, recipient, fileName, size);
+
                     System.out.println("DEBUG: Log saved!");
                 } catch (Exception e) {
                     System.err.println("DEBUG ERROR: Database save failed, but continuing file transfer.");
                     e.printStackTrace();
                 }
+// -----------------------------
                 // -----------------------------
 
                 // 3. Forward to Recipient
@@ -310,12 +332,46 @@ public class ClientHandler extends Thread {
             fSocket.close();
         }
         else if (command.equalsIgnoreCase("/list")) {
-            // FIX: Send the list in the correct "USER_LIST:name,name," format
             StringBuilder sentence = new StringBuilder("USER_LIST:");
             for (String user : clients.keySet()) {
                 sentence.append(user).append(",");
             }
             chatOutput.writeUTF("SYSTEM|Server| |" + sentence.toString());
+        }
+        // --- NEW COMMAND: DELETE FOR ME ---//new
+        else if (command.startsWith("/deleteMe")) {
+            try {
+                long msgId = Long.parseLong(command.split(" ")[1]);
+                DatabaseManager.deleteMessageForMe(this.username, msgId);
+                // No need to reply; client removes it from UI instantly
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+        // --- NEW COMMAND: DELETE FOR EVERYONE ---
+        else if (command.startsWith("/deleteAll")) {
+            try {
+                long msgId = Long.parseLong(command.split(" ")[1]);
+                String result = DatabaseManager.deleteMessageForEveryone(this.username, msgId);
+
+                if (result.equals("SUCCESS")) {
+                    // Notify EVERYONE to update this message to "🚫 Deleted"
+                    broadcastRaw("REVOKE|" + msgId);
+                } else {
+                    chatOutput.writeUTF("SYSTEM|Server| |" + result);
+                }
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+        // --- NEW COMMAND: CLEAR CHAT ---
+        else if (command.startsWith("/clearChat")) {
+            try {
+                String otherUser = command.split(" ", 2)[1];
+                if (otherUser.equals("Vellum AI")) {
+                    DatabaseManager.clearAIHistory(this.username);
+                    chatOutput.writeUTF("SYSTEM|Server| |AI Memory Wiped.");
+                } else {
+                    DatabaseManager.clearChat(this.username, otherUser);
+                    chatOutput.writeUTF("SYSTEM|Server| |Chat cleared.");
+                }
+            } catch (Exception e) { e.printStackTrace(); }
         }
         else {
             chatOutput.writeUTF("SYSTEM|Server| |Invalid Command");

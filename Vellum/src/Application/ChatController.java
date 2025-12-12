@@ -24,10 +24,12 @@ import javafx.animation.Animation;
 import javafx.animation.RotateTransition;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
-import javafx.scene.paint.Color;
-import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.layout.Priority;
 
 public class ChatController {
 
@@ -125,76 +127,107 @@ public class ChatController {
 
     // --- MESSAGE HANDLER ---
     private void handleIncomingMessage(String rawMessage) {
-        //System.out.println("DEBUG CLIENT RECEIVED: " + rawMessage);
-        String[] parts = rawMessage.split("\\|", 5); // Split up to 5 parts to be safe
+        // 1. Split by 6 to handle the new ID fields
+        String[] parts = rawMessage.split("\\|", 6);
 
-        // Basic sanity check
         if (parts.length < 2) return;
-
         String type = parts[0];
 
         if (type.equals("SYSTEM")) {
-            // Format: SYSTEM|Sender|Time|Content
             if (parts.length >= 4) handleSystemCommand(parts[3]);
         }
         else if (type.equals("GLOBAL")) {
-            // Format: GLOBAL|Sender|Time|Content
-            String sender = parts[1];
-            String time = parts[2];
-            String content = parts[3];
-            addMessageToChat("Global", new MessageModel(sender, content, time, false));
+            // Live Global Message
+            // FIX: Use the 4-argument constructor (Sender, Content, Time, isSelf)
+            // The ID (-1) and Timestamp (Now) are added automatically by this constructor.
+            addMessageToChat("Global", new MessageModel(parts[1], parts[3], parts[2], false));
         }
         else if (type.equals("PRIVATE")) {
-            // Format: PRIVATE|Sender|Time|Content
+            // Live Private Message
             String sender = parts[1];
             String time = parts[2];
             String content = parts[3];
-            // --- NEW: AI RESPONSE HANDLING ---
+
             if (sender.equals("Vellum AI")) {
+                // FIX: Use 4-arg constructor
                 aiHistory.add(new MessageModel("Vellum AI", content, time, false));
-                // If we are currently looking at the AI, scroll to bottom
-                if (isAiMode) {
-                    messageList.scrollTo(aiHistory.size() - 1);
-                }
-                return; // Stop processing
+                if (isAiMode) messageList.scrollTo(aiHistory.size() - 1);
+                return;
             }
+            // FIX: Use 4-arg constructor
             addMessageToChat(sender, new MessageModel(sender, content, time, false));
         }
         else if (type.equals("HISTORY")) {
-            // Format: HISTORY|Sender|Recipient|Time|Content
-            String hSender = parts[1];
-            String hRecipient = parts[2];
-            String hTime = parts[3];
-            String hContent = parts[4];
+            try {
+                long id = Long.parseLong(parts[1]);
+                String hSender = parts[2];
+                String hTime = parts[3];
+                String hContent = parts[4];
 
-            boolean isMe = hSender.equalsIgnoreCase(myUsername);
-            String chatKey;
+                // Default timestamp to 0 for old history (safest option)//new
+                long hRawTime = 0;
 
-            if (hRecipient.equalsIgnoreCase("Global") || hRecipient.equals("null")) {
-                chatKey = "Global";
-            } else if (isMe) {
-                chatKey = hRecipient; // I sent it to hRecipient
-            } else {
-                chatKey = hSender;    // I received it from hSender
+                boolean isMe = hSender.equalsIgnoreCase(myUsername);
+                String chatKey = "Global";
+
+                if (!hSender.equalsIgnoreCase(myUsername) && !hSender.equalsIgnoreCase("Server")) {
+                    chatKey = hSender;
+                }
+
+                if (!chatHistory.containsKey(chatKey)) {
+                    chatHistory.put(chatKey, FXCollections.observableArrayList());
+                }
+
+                // FIX: Use the 6-argument constructor for History
+                chatHistory.get(chatKey).add(new MessageModel(id, hSender, hContent, hTime, isMe, hRawTime));
+
+            } catch (Exception e) {
+                System.out.println("Error parsing history: " + rawMessage);
             }
+        }
+        // ... inside handleIncomingMessage ...
+        else if (type.equals("HISTORY")) {
+            try {
+                long id = Long.parseLong(parts[1]);
+                String hSender = parts[2];
+                String hTime = parts[3];
+                String hContent = parts[4];
 
-            // --- FIX: Add user to sidebar if not exists (even if offline) ---
-            if (!chatKey.equals("Global") && !chatKey.equals("System")) {
-                String finalKey = chatKey;
-                // Check if sidebar already has this user
-                boolean exists = usersList.getItems().stream()
-                        .anyMatch(u -> cleanUserName(u).equalsIgnoreCase(finalKey));
+                // --- CHANGE THIS LINE ---
+                // Old: long hRawTime = 0;
+                // New: Set to Current Time so they are treated as "Fresh" and deletable
+                long hRawTime = System.currentTimeMillis();
+                // -----------------------
 
-                if (!exists) {
-                    usersList.getItems().add(finalKey);
+                boolean isMe = hSender.equalsIgnoreCase(myUsername);
+                String chatKey = "Global";
+
+                if (!hSender.equalsIgnoreCase(myUsername) && !hSender.equalsIgnoreCase("Server")) {
+                    chatKey = hSender;
+                }
+
+                if (!chatHistory.containsKey(chatKey)) {
+                    chatHistory.put(chatKey, FXCollections.observableArrayList());
+                }
+
+                chatHistory.get(chatKey).add(new MessageModel(id, hSender, hContent, hTime, isMe, hRawTime));
+
+            } catch (Exception e) {
+                System.out.println("Error parsing history: " + rawMessage);
+            }
+        }
+        else if (type.equals("REVOKE")) {
+            // Updates UI when message is deleted
+            long idToRevoke = Long.parseLong(parts[1]);
+            for (ObservableList<MessageModel> list : chatHistory.values()) {
+                for (MessageModel m : list) {
+                    if (m.id == idToRevoke) {
+                        m.content = "🚫 This message was deleted";
+                        if (messageList.getItems() == list) messageList.refresh();
+                        return;
+                    }
                 }
             }
-
-            // Add to memory
-            if (!chatHistory.containsKey(chatKey)) {
-                chatHistory.put(chatKey, FXCollections.observableArrayList());
-            }
-            chatHistory.get(chatKey).add(new MessageModel(hSender, hContent, hTime, isMe));
         }
     }
 
@@ -407,59 +440,64 @@ public class ChatController {
         });
 
         // CUSTOM CELLS FOR MESSAGES (BUBBLES)
+// INSIDE setupListViews() -> REPLACE messageList.setCellFactory(...)
+
         messageList.setCellFactory(list -> new ListCell<MessageModel>() {
             @Override
             protected void updateItem(MessageModel msg, boolean empty) {
                 super.updateItem(msg, empty);
-                if (empty || msg == null) { setGraphic(null); setStyle("-fx-background-color: transparent;"); }
-                else {
+
+                if (empty || msg == null) {
+                    setGraphic(null);
+                    setStyle("-fx-background-color: transparent;");
+                } else {
                     VBox bubble = new VBox(3);
                     bubble.setMaxWidth(350);
-
-                    //creates message text
                     Text text = new Text(msg.content);
                     text.setFill(Color.WHITE);
                     TextFlow textFlow = new TextFlow(text);
-                    //creates the timetable
                     Label timeLbl = new Label(msg.time);
                     timeLbl.setStyle("-fx-font-size: 9px; -fx-text-fill: #b9bbbe;");
                     timeLbl.setAlignment(Pos.BOTTOM_RIGHT);
                     timeLbl.setMaxWidth(Double.MAX_VALUE);
 
+                    // --- 1. VISIBILITY FIX: Make 3-Dots Bright White & Big ---//new
+                    MenuButton optionsBtn = new MenuButton("⋮");
+                    optionsBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-cursor: hand;");
 
-                    HBox row = new HBox();
+                    // --- 2. SINGLE DELETE OPTION ---
+                    MenuItem deleteItem = new MenuItem("Delete");
+                    deleteItem.setStyle("-fx-text-fill: red;"); // Make text red to indicate danger
 
+                    // --- 3. POPUP LOGIC ---
+                    deleteItem.setOnAction(e -> {
+                        showDeleteDialog(msg);
+                    });
+
+                    optionsBtn.getItems().add(deleteItem);
+
+                    // Layout Logic (Same as before)
+                    HBox row = new HBox(5);
                     if (msg.isSelf) {
                         row.setAlignment(Pos.CENTER_RIGHT);
                         bubble.setStyle("-fx-background-color: #005c4b; -fx-background-radius: 10px 10px 0px 10px; -fx-padding: 8px;");
                         bubble.getChildren().addAll(textFlow, timeLbl);
+                        row.getChildren().addAll(optionsBtn, bubble);
                     } else if (msg.sender.equals("System")) {
                         row.setAlignment(Pos.CENTER);
-                        bubble.setStyle("-fx-background-color: transparent ; -fx-padding: 2px;");
-                        // 3. Style the text: Small, Gray, Italic
-                        text.setFill(Color.web("#95a5a6")); // Soft Gray
-                        text.setStyle("-fx-font-size: 15px; -fx-font-style: italic;");
-
-                        bubble.getChildren().addAll(textFlow);
+                        bubble.setStyle("-fx-background-color: transparent; -fx-padding: 2px;");
+                        text.setFill(Color.web("#95a5a6"));
+                        text.setStyle("-fx-font-size: 11px; -fx-font-style: italic;");
+                        bubble.getChildren().add(textFlow);
+                        row.getChildren().add(bubble);
                     } else {
-
-                        // OTHER USER MESSAGE (Left Side)
                         row.setAlignment(Pos.CENTER_LEFT);
                         bubble.setStyle("-fx-background-color: #202c33; -fx-background-radius: 10px 10px 10px 0px; -fx-padding: 8px;");
-
-                        // --- NEW LOGIC: DYNAMIC COLORS ---
                         Label nameLbl = new Label(msg.sender);
-
-                        // Get the unique color for this user
-                        String userColor = getUserColor(msg.sender);
-
-                        // Apply the color
-                        nameLbl.setStyle("-fx-text-fill: " + userColor + "; -fx-font-weight: bold; -fx-font-size: 10px;");
-
+                        nameLbl.setStyle("-fx-text-fill: " + getUserColor(msg.sender) + "; -fx-font-weight: bold; -fx-font-size: 10px;");
                         bubble.getChildren().addAll(nameLbl, textFlow, timeLbl);
-                        // ---------------------------------
+                        row.getChildren().addAll(bubble, optionsBtn);
                     }
-                    row.getChildren().add(bubble);
                     setGraphic(row);
                     setStyle("-fx-background-color: transparent;");
                 }
@@ -606,10 +644,24 @@ public class ChatController {
         return colors[index];
     }
 
+
     // INTERNAL MODEL
     private static class MessageModel {
-        String sender; String content; String time; boolean isSelf;
-        public MessageModel(String s, String c, String t, boolean i) { sender=s; content=c; time=t; isSelf=i; }
+        long id; // <--- NEW: Stores the Database ID
+        String sender;
+        String content;
+        String time;
+        boolean isSelf;
+        long rawTimestamp;
+        // Constructor for HISTORY (with ID and Timestamp)
+        public MessageModel(long id, String s, String c, String t, boolean i, long rawTimestamp) {
+            this.id = id; sender=s; content=c; time=t; isSelf=i; this.rawTimestamp = rawTimestamp;
+        }
+
+        // Constructor for Live Messages (ID = -1, Timestamp = Now)
+        public MessageModel(String s, String c, String t, boolean i) {
+            this.id = -1; sender=s; content=c; time=t; isSelf=i; this.rawTimestamp = System.currentTimeMillis();
+        }
     }
 
 
@@ -644,5 +696,89 @@ public class ChatController {
 
         // 5. Wrap in a Pane and return
         return new StackPane(arc);
+    }
+    //new
+    @FXML
+    private void handleClearChatAction() {
+        if (!isLoggedIn) return;
+
+        // 1. Get the current person we are talking to
+        String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
+
+        // Safety Check: Don't clear "Global" unless you really mean to (optional)
+        if (currentChat.equals("Global")) {
+            // Optional: Show alert saying "You cannot clear Global chat" or allow it.
+            // For now, let's allow it but only for your view.
+        }
+
+        // 2. Clear Local UI (Instant Feedback)
+        if (chatHistory.containsKey(currentChat)) {
+            chatHistory.get(currentChat).clear(); // Wipes the list in memory
+        }
+        messageList.getItems().clear(); // Wipes the visual list
+
+        // Optional: Add a system note
+        addSystemMessage("You cleared this chat.");
+
+        // 3. Send Command to Server
+        // Format: /clearChat USERNAME
+        try {
+            if (isAiMode) {
+                client.sendMessage("/clearChat Vellum AI");
+                // Clear AI history in memory too
+                aiHistory.clear();
+            } else {
+                client.sendMessage("/clearChat " + currentChat);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void showDeleteDialog(MessageModel msg) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Delete Message");
+        alert.setHeaderText("How do you want to delete this message?");
+        alert.setContentText("This action cannot be undone.");
+
+        ButtonType btnMe = new ButtonType("Delete for Me");
+        ButtonType btnCancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        alert.getButtonTypes().setAll(btnMe, btnCancel);
+
+        // --- LOGIC FIX START ---
+
+        // We calculate time difference
+        long diff = System.currentTimeMillis() - msg.rawTimestamp;
+        long twoDaysInMillis = 48L * 60L * 60L * 1000L;
+
+        // SHOW BUTTON IF:
+        // 1. I sent it (isSelf)
+        // 2. AND ( It has a valid ID  OR  It is a History Message )
+        // Note: We removed the 'diff' check so you can see the button on old messages too.
+        if (msg.isSelf && msg.id != -1) {
+            ButtonType btnEveryone = new ButtonType("Delete for Everyone");
+            alert.getButtonTypes().add(1, btnEveryone);
+        }
+        // --- LOGIC FIX END ---
+
+        alert.showAndWait().ifPresent(type -> {
+            if (type.getText().equals("Delete for Me")) {
+                messageList.getItems().remove(msg);
+                if (msg.id != -1) {
+                    try { client.sendMessage("/deleteMe " + msg.id); }
+                    catch (Exception e) { e.printStackTrace(); }
+                }
+            }
+            else if (type.getText().equals("Delete for Everyone")) {
+                try {
+                    client.sendMessage("/deleteAll " + msg.id);
+                    // Optional: Optimistically update UI
+                    msg.content = "🚫 This message was deleted";
+                    messageList.refresh();
+                }
+                catch (Exception e) { e.printStackTrace(); }
+            }
+        });
     }
 }

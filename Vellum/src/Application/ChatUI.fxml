@@ -16,6 +16,10 @@
             <Button fx:id="leaveButton" onAction="#handleLeaveAction" text="Leave" ></Button>
 
             <Button fx:id="reconnectButton" onAction="#handleReconnectAction" text="Reconnect" ></Button>
+            <Button fx:id="clearChatButton"
+                    text="🗑 Clear Chat"
+                    onAction="#handleClearChatAction"
+                    style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold;"/>
         </HBox>
     </top>
 
