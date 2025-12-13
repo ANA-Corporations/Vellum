@@ -38,9 +38,15 @@ public class ChatController {
     @FXML private ListView<String> usersList;
     @FXML private Button sendButton;
     @FXML private Button fileButton;
-    @FXML private VBox chatBarWrapper;
+    @FXML private HBox chatBarWrapper;
     @FXML Button leaveButton ;
     @FXML Button reconnectButton ;
+
+    //variable for split pane
+    @FXML private SplitPane mainSplitPane;
+
+    //variable for chatLabel
+    @FXML private Label chatLabel;
 
     private ProgressBar fileProgressBar;
     private Label progressLabel;
@@ -514,6 +520,12 @@ public class ChatController {
         usersList.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 isAiMode = false;
+
+                if (newVal != null) {
+                    chatLabel.setText(newVal.replace(" (You)", ""));
+
+                }
+
                 String key = cleanUserName(newVal);
                 if (!chatHistory.containsKey(key)) chatHistory.put(key, FXCollections.observableArrayList());
                 messageList.setItems(chatHistory.get(key));
@@ -612,65 +624,88 @@ public class ChatController {
             if (event.getCode() == KeyCode.ENTER) { event.consume(); sendMessage(); }
         });
     }
-@FXML
-    private void handleLeaveAction(){
-        if (client!=null && isLoggedIn){
-            try
-            {client.sendMessage("/bye");
-            isLoggedIn = false;
-            }
-            catch (Exception e){
-                System.out.println("Server already disconnected or error sending bye: " + e.getMessage());
-            }
-        }
-        //Platform.exit();
-        //System.exit(0);
-    }
-
     @FXML
-    private void handleReconnectAction() {
-        if (!isLoggedIn) {
-            reconnectButton.setDisable(true);
-            addSystemMessage("Attempting to reconnect...");
+    private void handleConnectionToggle() {
+        if (isLoggedIn) {
+            // --- LOGIC: DISCONNECT ---
+            try {
+                if (client != null) client.sendMessage("/bye");
+            } catch (Exception e) {
+                System.out.println("Error disconnecting: " + e.getMessage());
+            }
+            isLoggedIn = false;
 
-            // 1. CLEAR DATA IMMEDIATELY (Fixes Duplicates)
+            // UI Change -> GREEN
+            updateButtonState(false);
+            addSystemMessage("Disconnected from server.");
+
+        } else {
+            // --- LOGIC: RECONNECT ---
+
+            // 1. CRITICAL FIX: CLEAR OLD DATA TO PREVENT DUPLICATES
             chatHistory.clear();
             aiHistory.clear();
             chatHistory.put("Global", FXCollections.observableArrayList());
+
             usersList.getItems().clear();
             usersList.getItems().add("Global");
             usersList.getItems().add(myUsername + " (You)");
+
+            // Reset the view to Global
             messageList.setItems(chatHistory.get("Global"));
 
             new Thread(() -> {
                 try {
-                    // 2. CONNECT
+                    Platform.runLater(() -> addSystemMessage("Connecting..."));
+
+                    // Naya Client banao
                     Client newClient = new Client(null, null);
                     newClient.setMessageListener(msg -> Platform.runLater(() -> handleIncomingMessage(msg)));
-                    newClient.setProgressListener((fileName, percent) -> Platform.runLater(() -> updateProgress(fileName, percent)));
+                    newClient.setProgressListener((f, p) -> Platform.runLater(() -> updateProgress(f, p)));
 
+                    // Connect
                     newClient.connect("127.0.0.1", 19239, 5000);
                     this.client = newClient;
 
-                    // 3. LOGIN
+                    // Auth
                     client.sendMessage("AUTH|LOGIN|" + myUsername + "|" + myPassword);
 
-                    Thread.sleep(500);
-                    client.sendMessage("/list");
-
+                    // UI Update
                     Platform.runLater(() -> {
                         isLoggedIn = true;
-                        addSystemMessage("Reconnected successfully!");
-                        reconnectButton.setDisable(false);
+                        // UI Change -> RED
+                        updateButtonState(true);
+                        addSystemMessage("Connected!");
+
+                        // List update
+                        try {
+                            Thread.sleep(500);
+                            client.sendMessage("/list");
+                        } catch (Exception ex) {}
                     });
 
                 } catch (Exception e) {
-                    Platform.runLater(() -> addSystemMessage("Reconnect failed: " + e.getMessage()));
-                    e.printStackTrace();
+                    Platform.runLater(() -> addSystemMessage("Connection failed."));
                 }
             }).start();
         }
     }
+
+    //this is helper funtion for handleconnectiontogal
+    private void updateButtonState(boolean connected) {
+        leaveButton.getStyleClass().clear(); // Purani classes saaf karo
+
+        if (connected) {
+            // RED STYLE
+            leaveButton.setText("Disconnect");
+            leaveButton.getStyleClass().add("disconnect-btn");
+        } else {
+            // GREEN STYLE
+            leaveButton.setText("Connect");
+            leaveButton.getStyleClass().add("connect-btn");
+        }
+    }
+
 
     @FXML
     private void toggleAIMode() {
@@ -682,6 +717,10 @@ public class ChatController {
         } else {
             // TOGGLE ON: Switch to AI
             isAiMode = true;
+
+            if (mainSplitPane != null) {
+                mainSplitPane.setDividerPositions(0.0);
+            }
 
             // 1. Visually deselect real users
             usersList.getSelectionModel().clearSelection();
@@ -699,6 +738,38 @@ public class ChatController {
             }
         }
     }
+
+
+    //this code is added for global button
+    @FXML
+    private void switchToGlobal() {
+        // 1. AI Mode off
+        isAiMode = false;
+
+        // 2. Global Chat select karo
+        usersList.getSelectionModel().select("Global");
+
+        // 3. Side Panel Ghaib (Divider 0 par)
+        if (mainSplitPane != null) {
+            mainSplitPane.setDividerPositions(0.0);
+        }
+    }
+
+    //code added for private button
+    @FXML
+    private void switchToPrivate() {
+        // 1. AI Mode off karo
+        isAiMode = false;
+
+        // 2. Side Panel ko WAPIS dikhao (35% width par)
+        // 0.0 = Hidden, 0.35 = Visible (Standard size)
+        if (mainSplitPane != null) {
+            mainSplitPane.setDividerPositions(0.35);
+        }
+
+    }
+
+
 
     private String getUserColor(String username) {
         // 1. A palette of bright/neon colors suitable for dark themes

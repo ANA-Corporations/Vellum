@@ -54,8 +54,8 @@ public class LoginController {
 
     @FXML
     private void handleRegister() {
-         u = userField.getText().trim();
-         p = passField.getText().trim();
+        u = userField.getText().trim();
+        p = passField.getText().trim();
         if(u.isEmpty() || p.isEmpty()) { statusLabel.setText("Fields cannot be empty"); return; }
 
         sendAuth("REGISTER", u, p);

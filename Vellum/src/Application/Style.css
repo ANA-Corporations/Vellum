@@ -1,141 +1,362 @@
-/* ===========================
-   GLOBAL ROOT
-=========================== */
 .root {
-    -fx-background-color: #1e1f22;
-    -fx-font-family: "Inter", "Segoe UI", sans-serif;
-
+    -fx-font-family: "Monospaced";
 }
 
-/*Top Bar*/
-.App-Name{
-    -fx-text-fill: white;
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-    }
-
-/* ===========================
-   SIDEBAR
-=========================== */
-.sidebar {
-    -fx-background-color: #2f3136;
-    -fx-padding: 14;
+.app-logo {
+    -fx-clip-shape: "circle";
+    -fx-background-radius: 50%;
+    -fx-border-radius: 50%;
 }
 
-.sidebar-title {
-    -fx-text-fill: white;
-    -fx-font-size: 16px;
+.app-title {
+    -fx-text-fill: #E9EDEF;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
 }
 
-/* Users list */
-#usersList {
-    -fx-background-color: #36393f;
-    -fx-control-inner-background: #36393f;
-    -fx-text-fill: white;
+.contact-name {
+    -fx-text-fill: #DBE1E5;
+    -fx-font-size: 16px;
 }
 
-#usersList .list-cell {
+.contact-icon {
+    -fx-opacity: 0.85;
+}
+
+.round-btn {
+    -fx-background-color: #202C33;
+    -fx-background-radius: 50%;
+    -fx-border-radius: 50%;
+    -fx-border-color: #2A3942;
+    -fx-border-width: 2;
+    -fx-border: none;
+}
+
+.round-btn:hover {
+    -fx-background-color: #2A3942;
+    -fx-cursor: hand;
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.round-btn ImageView {
+    -fx-opacity: 0.9;
+}
+
+.round-btn:hover ImageView {
+    -fx-opacity: 1;
+}
+
+.tooltip {
+    -fx-background-color: #2A3942;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+    -fx-padding: 6 10;
+    -fx-font-size: 13px;
+}
+
+
+.file-btn{
+    -fx-clip-shape: "circle";
+        -fx-background-radius: 50%;
+        -fx-border-radius: 50%;
+}
+
+.send-btn{
+    -fx-clip-shape: "circle";
+        -fx-background-radius: 50%;
+        -fx-border-radius: 50%;
+}
+
+.msg-field{
+    -fx-background-radius: 50px;
+    -fx-border-radius: 50px;
+}
+
+.split-pane{
+    -fx-background-radius: 25 0 0 0;
+
+}
+
+/* split pane divider */
+
+.split-pane:horizontal> .split-pane-divider{
+    -fx-background-color: transparent;
+    -fx-padding: 0 1 0 1;
+
+}
+
+.split-wrapper{
+    -fx-effect: dropShadow(three-pass-box, rgba(0,0,0,0.5), 10, 0, 0, 0);
+
+}
+
+.left-anchor-pane{
+    -fx-background-radius: 25 0 0 0;
+
+}
+
+.Left-HBox{
+
+}
+
+.disconnect-btn{
+    -fx-background-radius : 10px;
+    -fx-border-radius : 10px;
+    -fx-border-width :1px;
+    -fx-border-color : #ff0000;
+    -fx-background-color : transparent;
+}
+
+.disconnect-btn:hover {
+    -fx-background-color: #ff0000;
+    -fx-cursor: hand;
+    -fx-border-color : #ffffff;
+    -fx-text-fill : #ffffff;
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.menu-btn{
+    -fx-background-color: transparent;
+    -fx-background-radius: 50%;
+    -fx-min-width: 40px;
+    -fx-min-height: 40px;
+    -fx-max-width: 40px;
+    -fx-max-height: 40px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+    -fx-border: none;
+
+    -fx-background-insets: 0;
+    -fx-effect: null;
+}
+
+.menu-btn .label {
+    -fx-font-size : 35px;
+    -fx-text-fill: #ffffff;
+    -fx-alignment: CENTER;
+    -fx-padding: 2 0 0 0;
+    -fx-background-color: transparent;
+}
+
+.menu-btn:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* for menu button to delete arrow */
+.menu-btn .arrow-button {
+    -fx-padding: 0;
+}
+
+/* 2. Arrow ki shakal (shape) aur color khatam karo */
+.menu-btn .arrow {
+    /*-fx-background-color: transparent;*/
+    -fx-padding: 0;
+    -fx-shape: ""; /* Shape empty kar di */
+}
+
+
+.chat-top{
+
+}
+
+
+
+
+/* 2. DISCONNECTED STATE (Green Style) */
+.connect-btn {
+    -fx-background-color: #2ecc71;
+    -fx-text-fill: white;
+    -fx-border-color: white;
+    -fx-border-width: 1px;
+    -fx-cursor: hand;
+}
+
+/* Optional: Hover for Green button */
+.connect-btn:hover {
+    -fx-background-color: #27ae60;
+}
+
+/* User List Styling */
+.user-list {
+    -fx-background-color: transparent;
+    -fx-control-inner-background: transparent; /* Ye andar ka white color hatata hai */
+    -fx-background-insets: 0;
+    -fx-padding: 5px;
+}
+
+/* Hover Effect on Users */
+.user-list .list-cell:filled:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.1); /* Halka sa glow jab mouse uppar ho */
+    -fx-cursor: hand;
+}
+
+//chat list wala code agar kaam karay to rakhna hai warna htana hai
+
+/* --- CHAT MESSAGE LIST --- */
+.chat-list {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 10px;
+}
+
+/* Jab message select karain to Background Blue NA ho */
+.chat-list .list-cell:filled:selected,
+.chat-list .list-cell:filled:selected:hover {
     -fx-background-color: transparent;
     -fx-text-fill: white;
-    -fx-padding: 8 10;
 }
 
-#usersList .list-cell:filled:hover {
+/* Empty rows ko chupana */
+.chat-list .list-cell:empty {
+    -fx-background-color: transparent;
+}
+
+/* --- DARK SCROLLBAR (Optional but looks Pro) --- */
+.chat-list .scroll-bar:vertical,
+.chat-list .scroll-bar:vertical .track,
+.chat-list .scroll-bar:vertical .track-background,
+.chat-list .scroll-bar:horizontal,
+.chat-list .scroll-bar:horizontal .track,
+.chat-list .scroll-bar:horizontal .track-background {
+    -fx-background-color: transparent;
+}
+
+.chat-list .scroll-bar .thumb {
+    -fx-background-color: #505050; /* Dark Grey Thumb */
+    -fx-background-radius: 5em;
+}
+
+/*for menu of dots*/
+
+.context-menu {
+    -fx-background-color: #3B3B3B;
+    -fx-background-radius: 8px;
+    -fx-border-width: 0;
+
+
+    -fx-effect: dropShadow(three-pass-box, rgba(0,0,0,0.5), 10, 0, 0, 5);
+    -fx-padding: 5px;
+
+    -fx-translate-x: -35;
+}
+
+
+.menu-item {
+    -fx-background-color: transparent;
+    -fx-padding: 8px 15px;
+}
+
+
+.menu-item:hover {
     -fx-background-color: #40444b;
+    -fx-background-radius: 4px;
+    -fx-cursor: hand;
 }
 
-/* ===========================
-   MESSAGE LIST
-=========================== */
 
-.message-list {
-    -fx-background-color: #36393f;
-    -fx-control-inner-background: #36393f;
+.menu-item .label {
+    -fx-text-fill: red;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
 }
 
-.message-list .list-cell {
-    -fx-background-color: transparent;
-    -fx-text-fill: #dcddde;
-    -fx-padding: 6 12;
+
+/* ---------------------- LOGIN IN STYLING-------------------------*/
+
+/* Puray page ka background dark grey (Sidebar jaisa) */
+.underRoot {
+    -fx-background-color: #808080;
+    -fx-font-family: "Monospaced", "Courier New", monospace;
+
+    -fx-border-width: 2px;
+    -fx-effect: dropShadow(three-pass-box, rgba(0,0,0,0.5), 10, 0, 0, 0);
+}
+
+/* Labels ka color light grey taake readable ho */
+.label {
+    -fx-font-weight: bold;
+    -fx-font-family: "Monospaced";
+}
+
+/* Inputs - Bilkul uss text bar ki tarah rounded aur clean */
+.textField-input {
+    -fx-background-color: #969696;
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #3B3B3B;
+    -fx-background-radius: 25px; /* Pill shape */
+    -fx-border-color: transparent;
+    -fx-border-radius: 25px;
+    -fx-padding: 10px 15px;
     -fx-font-size: 14px;
 }
 
-/* ===========================
-   CHATGPT INPUT AREA
-=========================== */
+/* Jab input pe click karo to thoda highlight ho */
+.textField-input:focused {
 
-.chatgpt-bar {
-
-    -fx-padding: 14 0;
-    -fx-alignment: center;
+    -fx-border-color: #5865F2; /* Halki si border */
+    -fx-border-width: 2px;
 }
 
-/* Capsule shape wrapper like ChatGPT */
-.chatgpt-input-wrapper {
-    -fx-background-color: #2a2a2a;
-    -fx-background-radius: 22px;
-    -fx-padding: 8 14;
-    -fx-border-color: #3a3a3a;
-    -fx-border-radius: 22px;
-    -fx-border-width: 1;
-}
-
-/* Actual input field inside capsule */
-.chatgpt-input {
-    -fx-background-color: transparent;
-    -fx-background-radius: 20px;
-    -fx-border-color: transparent;
-    -fx-text-fill: white;
-    -fx-font-size: 15px;
-    -fx-padding: 6 10;
-    -fx-prompt-text-fill: #8a8a8a;
-}
-
-/* ===========================
-   SEND BUTTON (ChatGPT style)
-=========================== */
-
-.chatgpt-send-btn {
-    -fx-background-color: #0a84ff;
-    -fx-background-radius: 50%;
-    -fx-min-width: 42px;
-    -fx-min-height: 42px;
-    -fx-max-width: 42px;
-    -fx-max-height: 42px;
-    -fx-cursor: hand;
-    -fx-padding: 0;
-    -fx-alignment: center;
-}
-
-.chatgpt-send-btn:hover {
-    -fx-background-color: #006fe0;
-}
-
-.chatgpt-send-btn:pressed {
-    -fx-background-color: #005bbd;
-}
-
-.send-icon {
-    -fx-text-fill: white;
-    -fx-font-size: 18px;
+/* Buttons ki generic styling */
+.button {
     -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-font-family: "Monospaced";
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
 }
 
-/* ===========================
-   CHAT BUBBLES (OPTIONAL)
-=========================== */
 
-.message-mine {
-    -fx-background-color: #005bbd;
-    -fx-background-radius: 14;
-    -fx-padding: 10;
-    -fx-text-fill: white;
+.register-btn{
+    -fx-border-color: white;
+    -fx-background-color: #525252;
 }
 
-.message-other {
-    -fx-background-color: #2f2f2f;
-    -fx-background-radius: 14;
-    -fx-padding: 10;
-    -fx-text-fill: #dddddd;
+.login-btn{
+    -fx-border-color: #5865F2;
+    -fx-border-width:1px;
+}
+
+/* Loading Spinner color */
+.progress-indicator .indicator {
+    -fx-background-color: #dcddde;
+}
+
+.login-btn:hover{
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.register-btn:hover{
+    -fx-border-color: #969696;
+    -fx-background-color: #969696;
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.login-btn:focused{
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.register-btn:focused{
+    -fx-border-color: #969696;
+    -fx-background-color: #969696;
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+
+.login-btn:pressed {
+    -fx-background-color: #4752C4;
+    -fx-translate-y: 2px;
+    -fx-translate-x: 1px;
+}
+
+
+.register-btn:pressed {
+    -fx-translate-y: 2px;
+    -fx-translate-x: 1px;
 }
