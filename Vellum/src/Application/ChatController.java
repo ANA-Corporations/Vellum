@@ -203,6 +203,8 @@ public class ChatController {
         }
 
         // --- AI HISTORY (THE NEW PART) ---
+        // Inside handleIncomingMessage...
+
         else if (type.equals("AI_HISTORY")) {
             try {
                 // Format: AI_HISTORY | ID | Sender | Time | Content
@@ -213,14 +215,26 @@ public class ChatController {
 
                 boolean isMe = hSender.equalsIgnoreCase(myUsername);
 
-                // Add to AI History
-                aiHistory.add(new MessageModel(id, hSender, hContent, hTime, isMe, System.currentTimeMillis()));
+                // --- FIX: DUPLICATE CHECK START ---
+                boolean exists = false;
+                for (MessageModel m : aiHistory) {
+                    // Check if this ID already exists in the list
+                    if (m.id == id) {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                // Only add if it is NEW
+                if (!exists) {
+                    aiHistory.add(new MessageModel(id, hSender, hContent, hTime, isMe, System.currentTimeMillis()));
+                }
+                // --- FIX END ---
 
             } catch (Exception e) {
                 System.out.println("Error parsing AI history");
             }
         }
-
         // --- SYNC (ID UPDATE) ---
         // ... inside handleIncomingMessage ...
 
@@ -516,7 +530,22 @@ public class ChatController {
                     MenuItem deleteMe = new MenuItem("Delete For Me");
                     deleteMe.setOnAction(e -> {
                         getListView().getItems().remove(msg);
-                        if (msg.id != -1) try { client.sendMessage("/deleteMe " + msg.id); } catch (Exception ex) {}
+                        if (msg.id != -1) {
+                            try {
+                                // FIX: Check if we are deleting an AI message or a normal one
+                                // We check if the sender is the AI, or if the message exists in the AI history list
+                                String type = "REGULAR";
+                                if (msg.sender.equals("Vellum AI") || aiHistory.contains(msg)) {
+                                    type = "AI";
+                                }
+
+                                // Send the new command format: /deleteMe [ID] [TYPE]
+                                client.sendMessage("/deleteMe " + msg.id + " " + type);
+
+                            } catch (Exception ex) {
+                                ex.printStackTrace();
+                            }
+                        }
                     });
 
                     optionsBtn.getItems().addAll(copyItem, deleteMe);

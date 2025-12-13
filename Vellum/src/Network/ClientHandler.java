@@ -353,11 +353,21 @@ public class ClientHandler extends Thread {
             chatOutput.writeUTF("SYSTEM|Server| |" + sentence.toString());
         }
         // --- NEW COMMAND: DELETE FOR ME ---//new
+        // --- NEW COMMAND: DELETE FOR ME (UPDATED) ---
         else if (command.startsWith("/deleteMe")) {
             try {
-                long msgId = Long.parseLong(command.split(" ")[1]);
-                DatabaseManager.deleteMessageForMe(this.username, msgId);
-                // No need to reply; client removes it from UI instantly
+                String[] parts = command.split(" ");
+                long msgId = Long.parseLong(parts[1]);
+
+                // Check if the client sent a 3rd part specifying the type
+                String type = "REGULAR";
+                if (parts.length > 2) {
+                    type = parts[2];
+                }
+
+                // Call the updated Database method
+                DatabaseManager.deleteMessageForMe(this.username, msgId, type);
+
             } catch (Exception e) { e.printStackTrace(); }
         }
         // --- NEW COMMAND: DELETE FOR EVERYONE ---
