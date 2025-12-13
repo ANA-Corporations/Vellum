@@ -33,7 +33,7 @@ public class LoginController {
 
         try {
             // Hardcoded IP for now (Localhost)
-            client.connect("127.0.0.1", 19239, 5000);
+            client.connect("192.168.1.29", 19239, 5000);
             statusLabel.setStyle("-fx-text-fill: #2ecc71;"); // Green
             statusLabel.setText("Connected to Server.");
         } catch (IOException e) {

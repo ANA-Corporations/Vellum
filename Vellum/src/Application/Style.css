@@ -158,7 +158,6 @@
 
 
 .chat-top{
-
 }
 
 
@@ -181,14 +180,14 @@
 /* User List Styling */
 .user-list {
     -fx-background-color: transparent;
-    -fx-control-inner-background: transparent; /* Ye andar ka white color hatata hai */
+    -fx-control-inner-background: transparent;
     -fx-background-insets: 0;
     -fx-padding: 5px;
 }
 
-/* Hover Effect on Users */
+
 .user-list .list-cell:filled:hover {
-    -fx-background-color: rgba(255, 255, 255, 0.1); /* Halka sa glow jab mouse uppar ho */
+    -fx-background-color: rgba(255, 255, 255, 0.1);
     -fx-cursor: hand;
 }
 
@@ -198,7 +197,6 @@
 .chat-list {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
-    -fx-padding: 10px;
 }
 
 /* Jab message select karain to Background Blue NA ho */
@@ -299,22 +297,22 @@
     -fx-border-width: 2px;
 }
 
-/* Buttons ki generic styling */
-.button {
+.register-btn{
     -fx-font-weight: bold;
     -fx-cursor: hand;
     -fx-font-family: "Monospaced";
     -fx-border-radius: 10px;
     -fx-background-radius: 10px;
-}
-
-
-.register-btn{
     -fx-border-color: white;
     -fx-background-color: #525252;
 }
 
 .login-btn{
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-font-family: "Monospaced";
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
     -fx-border-color: #5865F2;
     -fx-border-width:1px;
 }
@@ -359,4 +357,24 @@
 .register-btn:pressed {
     -fx-translate-y: 2px;
     -fx-translate-x: 1px;
+}
+
+/* 1. Create a custom class name */
+.no-arrow-button > .arrow-button {
+    /* 2. Remove the padding that reserves space for the arrow */
+    -fx-padding: 0;
+
+    /* 3. Make the arrow button invisible */
+    -fx-background-color: transparent;
+}
+
+.no-arrow-button > .arrow-button > .arrow {
+    /* 4. Remove the arrow shape itself */
+    -fx-padding: 0;
+    -fx-shape: null;
+}
+
+.no-arrow-button .label {
+    -fx-alignment: CENTER;
+    -fx-padding: 2 0 0 0;
 }

@@ -64,6 +64,7 @@ public class ChatController {
 
     @FXML
     public void initialize() {
+
         // 1. SETUP UI (Progress Bar - Hidden by default)
         fileProgressBar = new ProgressBar(0);
         fileProgressBar.setMaxWidth(Double.MAX_VALUE);
@@ -100,7 +101,11 @@ public class ChatController {
             sendButton.setManaged(hasText);
         });
 
-        // NOTE: We do NOT connect here anymore. We wait for LoginController.
+        Platform.runLater(() -> {
+            if (mainSplitPane != null) {
+                mainSplitPane.setDividerPositions(0.35); // 35% List, 65% Chat
+            }
+        });
     }
 
     /**
@@ -130,36 +135,48 @@ public class ChatController {
             e.printStackTrace();
         }
 
-// Inside setAuthenticatedClient(...)
+// --- ULTIMATE WINDOW CLOSE HANDLER ---
+// 1. Define the logic to run when X is clicked
+        javafx.event.EventHandler<javafx.stage.WindowEvent> closeHandler = event -> {
+            if (client != null && isLoggedIn) {
+                try { client.sendMessage("/bye"); } catch (Exception e) {}
+            }
+            Platform.exit();
+            System.exit(0);
+        };
 
-// ... (existing code for listeners, user list, etc.) ...
-
-// --- ROBUST WINDOW CLOSE HANDLER ---
-// This logic waits for the Window to be attached before setting the listener
-        if (chatBarWrapper.getScene() != null) {
-            // Define the exit logic
-            javafx.event.EventHandler<javafx.stage.WindowEvent> closeHandler = event -> {
-                if (client != null && isLoggedIn) {
-                    try { client.sendMessage("/bye"); } catch (Exception e) {}
-                }
-                Platform.exit();
-                System.exit(0);
-            };
-
-            // If Window is already ready, set it now
-            if (chatBarWrapper.getScene().getWindow() != null) {
+// 2. Define how to attach it to the stage
+        Runnable attachHandler = () -> {
+            if (chatBarWrapper.getScene() != null && chatBarWrapper.getScene().getWindow() != null) {
                 javafx.stage.Stage stage = (javafx.stage.Stage) chatBarWrapper.getScene().getWindow();
                 stage.setOnCloseRequest(closeHandler);
             }
-            // If Window is NOT ready (which is causing your crash), wait for it
-            else {
-                chatBarWrapper.getScene().windowProperty().addListener((obs, oldWindow, newWindow) -> {
-                    if (newWindow != null) {
-                        javafx.stage.Stage stage = (javafx.stage.Stage) newWindow;
-                        stage.setOnCloseRequest(closeHandler);
+        };
+
+// 3. LOGIC TREE: Handle every possible state of the Window
+        if (chatBarWrapper.getScene() == null) {
+            // Case A: No Scene yet? Wait for Scene, then Wait for Window.
+            chatBarWrapper.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                if (newScene != null) {
+                    if (newScene.getWindow() != null) {
+                        attachHandler.run();
+                    } else {
+                        newScene.windowProperty().addListener((obs2, oldWindow, newWindow) -> {
+                            if (newWindow != null) attachHandler.run();
+                        });
                     }
-                });
-            }
+                }
+            });
+        }
+        else if (chatBarWrapper.getScene().getWindow() == null) {
+            // Case B: Scene exists, but No Window? Wait for Window.
+            chatBarWrapper.getScene().windowProperty().addListener((obs, oldWindow, newWindow) -> {
+                if (newWindow != null) attachHandler.run();
+            });
+        }
+        else {
+            // Case C: Everything is ready? Attach immediately.
+            attachHandler.run();
         }
     }
 
@@ -365,7 +382,6 @@ public class ChatController {
     private void updateUserList(String[] users) {
         String selected = usersList.getSelectionModel().getSelectedItem();
         usersList.getItems().clear();
-        usersList.getItems().add("Global");
 
         if (users != null) {
             for (String u : users) {
@@ -533,25 +549,6 @@ public class ChatController {
             }
         });
 
-        // 2. User List Cell Factory
-        usersList.setCellFactory(list -> new ListCell<String>() {
-            @Override
-            protected void updateItem(String user, boolean empty) {
-                super.updateItem(user, empty);
-                if (empty || user == null) { setText(null); setStyle(""); }
-                else {
-                    setText(user);
-                    String style = "-fx-padding: 10px;";
-                    if (user.equals("Global")) style += "-fx-font-weight: bold; -fx-text-fill: white;";
-                    else if (user.contains("(You)")) style += "-fx-text-fill: #F1C40F; -fx-font-weight: bold;";
-                    else style += "-fx-text-fill: #dcddde;";
-
-                    if (isSelected()) setStyle("-fx-background-color: #5865F2; -fx-text-fill: white;");
-                    else setStyle(style + "-fx-background-color: transparent;");
-                }
-            }
-        });
-
         // 3. Message Bubble Cell Factory (With 3-Dots)
         messageList.setCellFactory(list -> new ListCell<MessageModel>() {
             @Override
@@ -573,7 +570,12 @@ public class ChatController {
 
                     // --- 3 DOTS MENU ---
                     MenuButton optionsBtn = new MenuButton("⋮");
-                    optionsBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-cursor: hand;");
+                    optionsBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 22px; -fx-font-weight: bolder; -fx-cursor: hand;");
+                    optionsBtn.getStyleClass().add("no-arrow-button");
+
+                    // B. Load the CSS file (Replace 'style.css' with your correct path if needed)
+                    // Note: This usually goes where you set up your Scene/Stage
+                    optionsBtn.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
 
                     MenuItem copyItem = new MenuItem("Copy");
                     copyItem.setOnAction(e -> {
@@ -664,7 +666,7 @@ public class ChatController {
                     newClient.setProgressListener((f, p) -> Platform.runLater(() -> updateProgress(f, p)));
 
                     // Connect
-                    newClient.connect("127.0.0.1", 19239, 5000);
+                    newClient.connect("192.168.1.29", 19239, 5000);
                     this.client = newClient;
 
                     // Auth
@@ -718,12 +720,14 @@ public class ChatController {
             // TOGGLE ON: Switch to AI
             isAiMode = true;
 
-            if (mainSplitPane != null) {
-                mainSplitPane.setDividerPositions(0.0);
-            }
-
             // 1. Visually deselect real users
             usersList.getSelectionModel().clearSelection();
+
+            if (mainSplitPane != null) {
+                Platform.runLater(() -> {
+                    mainSplitPane.setDividerPositions(0.0);
+                });
+            }
 
             // 2. Switch the view to AI History
             messageList.setItems(aiHistory);

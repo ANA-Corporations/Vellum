@@ -28,7 +28,7 @@
                     <center>
                         <ImageView fitHeight="30.0" fitWidth="30.0" preserveRatio="true" styleClass="app-logo">
                             <image>
-                                <Image url="@../resources/images/logo.png" />
+                                <Image url="@/resources/images/logo.png" />
                             </image>
                         </ImageView>
                     </center>
@@ -49,11 +49,11 @@
             <children>
                 <VBox alignment="TOP_CENTER" prefHeight="230.0" prefWidth="70.0" spacing="40.0">
                     <children>
-                        <Button onAction="#switchToGlobal" alignment="CENTER" contentDisplay="GRAPHIC_ONLY" prefHeight="50.0" prefWidth="50.0" style="-fx-background-color: transparent;" styleClass="round-btn">
+                        <Button alignment="CENTER" contentDisplay="GRAPHIC_ONLY" onAction="#switchToGlobal" prefHeight="50.0" prefWidth="50.0" style="-fx-background-color: transparent;" styleClass="round-btn">
                             <graphic>
                                 <ImageView fitHeight="30.0" fitWidth="30.0" preserveRatio="true">
                                     <image>
-                                        <Image url="@../resources/images/Global.png" />
+                                        <Image url="@/resources/images/Global.png" />
                                     </image>
                                 </ImageView>
                             </graphic>
@@ -63,7 +63,7 @@
                             <graphic>
                                 <ImageView fitHeight="30.0" fitWidth="30.0" preserveRatio="true">
                                     <image>
-                                        <Image url="@../resources/images/Private.png" />
+                                        <Image url="@/resources/images/Private.png" />
                                     </image>
                                 </ImageView>
                             </graphic>
@@ -72,7 +72,7 @@
                             <graphic>
                                 <ImageView fitHeight="30.0" fitWidth="30.0" preserveRatio="true">
                                     <image>
-                                        <Image url="@logo.png" />
+                                        <Image url="@/resources/images/AI.png" />
                                     </image>
                                 </ImageView>
                             </graphic>
@@ -100,17 +100,17 @@
                 <SplitPane fx:id="mainSplitPane" dividerPositions="0.34929757343550455" style="-fx-background-color: #808080;" styleClass="split-wrapper" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                     <items>
 
-                        <AnchorPane maxWidth="326.0" prefHeight="387.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
+                        <AnchorPane maxWidth="300" minWidth="0.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
                             <children>
-                                <HBox alignment="CENTER" prefHeight="80.0" style="-fx-background-color: transparent;" styleClass="Left-HBox" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                <HBox alignment="CENTER" style="-fx-background-color: transparent;" styleClass="Left-HBox" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                                     <children>
-                                        <Label prefHeight="30.0" text="Label" textAlignment="CENTER" textFill="WHITE">
+                                        <Label text="Label" textAlignment="CENTER" textFill="WHITE">
                                             <font>
                                                 <Font name="Monospaced Regular" size="20.0" />
                                             </font></Label>
                                     </children>
                                 </HBox>
-                                <ListView fx:id="usersList" layoutY="81.0" prefWidth="247.0" style="-fx-background-color: transparent;" styleClass="user-list" />
+                                <ListView fx:id="usersList" layoutY="81.0" style="-fx-background-color: transparent;" styleClass="user-list" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="81.0" />
                             </children>
                         </AnchorPane>
 
@@ -121,7 +121,7 @@
                                     <children>
                                         <ImageView fitHeight="30.0" fitWidth="30.0" pickOnBounds="true" preserveRatio="true">
                                             <image>
-                                                <Image url="@logo.png" />
+                                                <Image url="@/resources/images/logo.png" />
                                             </image>
                                         </ImageView>
                                         <Label fx:id="chatLabel" prefHeight="41.0" prefWidth="213.0" text="Label" textFill="WHITE">
@@ -132,7 +132,7 @@
                                         <Region HBox.hgrow="ALWAYS" />
                                         <MenuButton maxHeight="40" maxWidth="40" minHeight="40" minWidth="40" mnemonicParsing="false" prefHeight="40.0" prefWidth="40.0" styleClass="menu-btn" text="⋮">
                                             <items>
-                                                <MenuItem onAction="#handleClearChatAction" mnemonicParsing="false" text="Clear Chat" />
+                                                <MenuItem mnemonicParsing="false" onAction="#handleClearChatAction" text="Clear Chat" />
                                             </items>
                                             <font>
                                                 <Font size="33.0" />
@@ -149,6 +149,7 @@
                                         <Insets left="20.0" />
                                     </padding>
                                 </HBox>
+                                <ListView fx:id="messageList" layoutY="81.0" style="-fx-background-color: transparent;" styleClass="chat-list" AnchorPane.bottomAnchor="70.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="81.0" />
 
                                 <HBox alignment="CENTER" focusTraversable="true" prefHeight="70.0" prefWidth="427.0" spacing="20.0" style="-fx-background-color: transparent;" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
                                     <children>
@@ -156,7 +157,7 @@
                                             <graphic>
                                                 <ImageView fitHeight="26.0" fitWidth="26.0" pickOnBounds="true" preserveRatio="true">
                                                     <image>
-                                                        <Image url="@../resources/images/File-transfer.png" />
+                                                        <Image url="@/resources/images/File-transfer.png" />
                                                     </image>
                                                 </ImageView>
                                             </graphic>
@@ -174,7 +175,7 @@
                                                     <graphic>
                                                         <ImageView fitHeight="26.0" fitWidth="26.0" pickOnBounds="true" preserveRatio="true">
                                                             <image>
-                                                                <Image url="@../resources/images/Send.png" />
+                                                                <Image url="@/resources/images/Send.png" />
                                                             </image>
                                                         </ImageView>
                                                     </graphic>
@@ -189,7 +190,6 @@
                                         <Insets left="20.0" right="20.0" />
                                     </padding>
                                 </HBox>
-                                <ListView fx:id="messageList" layoutX="1.0" layoutY="81.0" prefHeight="398.0" prefWidth="468.0" style="-fx-background-color: transparent;" styleClass="chat-list" />
 
                             </children>
                         </AnchorPane>
