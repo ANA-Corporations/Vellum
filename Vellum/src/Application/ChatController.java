@@ -123,6 +123,38 @@ public class ChatController {
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+// Inside setAuthenticatedClient(...)
+
+// ... (existing code for listeners, user list, etc.) ...
+
+// --- ROBUST WINDOW CLOSE HANDLER ---
+// This logic waits for the Window to be attached before setting the listener
+        if (chatBarWrapper.getScene() != null) {
+            // Define the exit logic
+            javafx.event.EventHandler<javafx.stage.WindowEvent> closeHandler = event -> {
+                if (client != null && isLoggedIn) {
+                    try { client.sendMessage("/bye"); } catch (Exception e) {}
+                }
+                Platform.exit();
+                System.exit(0);
+            };
+
+            // If Window is already ready, set it now
+            if (chatBarWrapper.getScene().getWindow() != null) {
+                javafx.stage.Stage stage = (javafx.stage.Stage) chatBarWrapper.getScene().getWindow();
+                stage.setOnCloseRequest(closeHandler);
+            }
+            // If Window is NOT ready (which is causing your crash), wait for it
+            else {
+                chatBarWrapper.getScene().windowProperty().addListener((obs, oldWindow, newWindow) -> {
+                    if (newWindow != null) {
+                        javafx.stage.Stage stage = (javafx.stage.Stage) newWindow;
+                        stage.setOnCloseRequest(closeHandler);
+                    }
+                });
+            }
+        }
     }
 
     // --- MESSAGE HANDLER ---
@@ -538,32 +570,16 @@ public class ChatController {
                         javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
                     });
 
-                    MenuItem deleteMe = new MenuItem("Delete For Me");
-                    deleteMe.setOnAction(e -> {
-                        getListView().getItems().remove(msg);
-                        if (msg.id != -1) {
-                            try {
-                                // FIX: Rely on the 'isAiMode' flag.
-                                // If we are in AI mode, ALWAYS send "AI" as the type.
-                                String type = isAiMode ? "AI" : "REGULAR";
+                    // 2. Create Single "Delete" Option
+                    // This triggers the dialog where the user chooses "For Me" or "For Everyone"
+                    MenuItem deleteItem = new MenuItem("Delete");
+                    deleteItem.setStyle("-fx-text-fill: red;"); // Optional: Make it red to indicate destructive action
+                    deleteItem.setOnAction(e -> showDeleteDialog(msg));
 
-                                client.sendMessage("/deleteMe " + msg.id + " " + type);
-                            } catch (Exception ex) {
-                                ex.printStackTrace();
-                            }
-                        }
-                    });
+                    // 3. Add items to the menu
+                    optionsBtn.getItems().addAll(copyItem, deleteItem);
 
-                    optionsBtn.getItems().addAll(copyItem, deleteMe);
-
-                    // --- SHOW DELETE EVERYONE IF I SENT IT ---
-                    if (msg.isSelf) {
-                        MenuItem deleteEveryone = new MenuItem("Delete For Everyone");
-                        deleteEveryone.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
-                        deleteEveryone.setOnAction(e -> showDeleteDialog(msg));
-                        optionsBtn.getItems().add(deleteEveryone);
-                    }
-
+                    // 4. (The rest of your row setup follows below...)
                     HBox row = new HBox(5);
                     if (msg.isSelf) {
                         row.setAlignment(Pos.CENTER_RIGHT);
@@ -809,18 +825,29 @@ public class ChatController {
         long diff = System.currentTimeMillis() - msg.rawTimestamp;
         long twoDaysInMillis = 48L * 60L * 60L * 1000L;
 
-        // Show button if I sent it and it's not too old
-        if (msg.isSelf && diff < twoDaysInMillis) {
+        // Show "Delete for Everyone" button if I sent it and it's not too old
+        // AND if we are NOT in AI mode (since AI chats are private to you anyway)
+        if (msg.isSelf && diff < twoDaysInMillis && !isAiMode) {
             ButtonType btnEveryone = new ButtonType("Delete for Everyone");
             alert.getButtonTypes().add(1, btnEveryone);
         }
 
         alert.showAndWait().ifPresent(type -> {
             if (type.getText().equals("Delete for Me")) {
+                // 1. Remove from UI immediately
                 messageList.getItems().remove(msg);
-                if (msg.id != -1) try { client.sendMessage("/deleteMe " + msg.id); } catch (Exception e) {}
-            } // ... inside showDeleteDialog ...
 
+                // 2. Send Command to Server
+                if (msg.id != -1) {
+                    try {
+                        // FIX: Check 'isAiMode' to send the correct delete type
+                        String deleteType = isAiMode ? "AI" : "REGULAR";
+                        client.sendMessage("/deleteMe " + msg.id + " " + deleteType);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
             else if (type.getText().equals("Delete for Everyone")) {
                 if (msg.id == -1) {
                     addSystemMessage("Error: Please click 'Reconnect' to sync this message.");
@@ -829,7 +856,7 @@ public class ChatController {
                         // 1. Tell Server
                         client.sendMessage("/deleteAll " + msg.id);
 
-                        // 2. INSTANT VISUAL UPDATE (The Fix)
+                        // 2. Update UI (Don't remove, just replace text)
                         msg.content = "🚫 This message was deleted";
                         messageList.refresh();
 

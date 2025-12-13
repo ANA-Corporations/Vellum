@@ -176,11 +176,11 @@ public class ClientHandler extends Thread {
                         // 3. Ask AI
                         String aiResponse = OllamaService.askAI(username, msgBody);
 
-                        // 4. Save AI Answer
-                        DatabaseManager.saveAIMessage(username, aiResponse, false);
+                        // 4. Save AI Answer & Capture the ID
+                        long aiResponseId = DatabaseManager.saveAIMessage(username, aiResponse, false);
 
-                        // 5. Send Answer to User
-                        chatOutput.writeUTF("PRIVATE|Vellum AI|" + time + "|" + aiResponse);
+                        // 5. Send Answer to User (NEW FORMAT: Includes ID)
+                        chatOutput.writeUTF("PRIVATE|" + aiResponseId + "|Vellum AI|" + time + "|" + aiResponse);
 
                     } else {
                         // === PATH B: HUMAN CHAT (Global / Private) ===
