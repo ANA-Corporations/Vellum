@@ -74,7 +74,7 @@ public class ClientHandler extends Thread {
                                     clients.put(username, this);
                                 }
                                 //new
-                                broadcastSystem("USER_JOIN:" + username);
+                                //broadcastSystem("USER_JOIN:" + username);
 
                                 //broadcastSystem("USER_JOIN:" + username);
 

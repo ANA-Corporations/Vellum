@@ -127,107 +127,85 @@ public class ChatController {
 
     // --- MESSAGE HANDLER ---
     private void handleIncomingMessage(String rawMessage) {
-        // 1. Split by 6 to handle the new ID fields
-        String[] parts = rawMessage.split("\\|", 6);
+        String[] parts = rawMessage.split("\\|", 7);
 
         if (parts.length < 2) return;
         String type = parts[0];
 
+        // --- SYSTEM & LIVE MESSAGES ---
         if (type.equals("SYSTEM")) {
             if (parts.length >= 4) handleSystemCommand(parts[3]);
         }
         else if (type.equals("GLOBAL")) {
-            // Live Global Message
-            // FIX: Use the 4-argument constructor (Sender, Content, Time, isSelf)
-            // The ID (-1) and Timestamp (Now) are added automatically by this constructor.
             addMessageToChat("Global", new MessageModel(parts[1], parts[3], parts[2], false));
         }
         else if (type.equals("PRIVATE")) {
-            // Live Private Message
             String sender = parts[1];
             String time = parts[2];
             String content = parts[3];
 
             if (sender.equals("Vellum AI")) {
-                // FIX: Use 4-arg constructor
                 aiHistory.add(new MessageModel("Vellum AI", content, time, false));
                 if (isAiMode) messageList.scrollTo(aiHistory.size() - 1);
                 return;
             }
-            // FIX: Use 4-arg constructor
             addMessageToChat(sender, new MessageModel(sender, content, time, false));
         }
+        // --- HISTORY (FIXED DUPLICATE CHECK) ---
         else if (type.equals("HISTORY")) {
             try {
                 long id = Long.parseLong(parts[1]);
                 String hSender = parts[2];
-                String hTime = parts[3];
-                String hContent = parts[4];
-
-                // Default timestamp to 0 for old history (safest option)//new
-                long hRawTime = 0;
-
-                boolean isMe = hSender.equalsIgnoreCase(myUsername);
-                String chatKey = "Global";
-
-                if (!hSender.equalsIgnoreCase(myUsername) && !hSender.equalsIgnoreCase("Server")) {
-                    chatKey = hSender;
-                }
-
-                if (!chatHistory.containsKey(chatKey)) {
-                    chatHistory.put(chatKey, FXCollections.observableArrayList());
-                }
-
-                // FIX: Use the 6-argument constructor for History
-                chatHistory.get(chatKey).add(new MessageModel(id, hSender, hContent, hTime, isMe, hRawTime));
-
-            } catch (Exception e) {
-                System.out.println("Error parsing history: " + rawMessage);
-            }
-        }
-        // ... inside handleIncomingMessage ...
-        else if (type.equals("HISTORY")) {
-            try {
-                long id = Long.parseLong(parts[1]);
-                String hSender = parts[2];
-                String hTime = parts[3];
-                String hContent = parts[4];
-
-                // --- CHANGE THIS LINE ---
-                // Old: long hRawTime = 0;
-                // New: Set to Current Time so they are treated as "Fresh" and deletable
+                String hRecipient = parts[3];
+                String hTime = parts[4];
+                String hContent = parts[5];
                 long hRawTime = System.currentTimeMillis();
-                // -----------------------
 
                 boolean isMe = hSender.equalsIgnoreCase(myUsername);
                 String chatKey = "Global";
 
-                if (!hSender.equalsIgnoreCase(myUsername) && !hSender.equalsIgnoreCase("Server")) {
-                    chatKey = hSender;
-                }
+                if (hRecipient.equalsIgnoreCase("Global")) chatKey = "Global";
+                else if (isMe) chatKey = hRecipient;
+                else chatKey = hSender;
 
                 if (!chatHistory.containsKey(chatKey)) {
                     chatHistory.put(chatKey, FXCollections.observableArrayList());
                 }
 
-                chatHistory.get(chatKey).add(new MessageModel(id, hSender, hContent, hTime, isMe, hRawTime));
+                // 1. DUPLICATE CHECK
+                // We loop through the existing list. If we find this ID, we STOP.
+                boolean exists = false;
+                for (MessageModel m : chatHistory.get(chatKey)) {
+                    if (m.id == id) { exists = true; break; }
+                }
+
+                // 2. ONLY ADD IF NEW
+                if (!exists) {
+                    chatHistory.get(chatKey).add(new MessageModel(id, hSender, hContent, hTime, isMe, hRawTime));
+                }
 
             } catch (Exception e) {
                 System.out.println("Error parsing history: " + rawMessage);
             }
         }
+        // --- REVOKE (FIXED UI UPDATE) ---
         else if (type.equals("REVOKE")) {
-            // Updates UI when message is deleted
             long idToRevoke = Long.parseLong(parts[1]);
-            for (ObservableList<MessageModel> list : chatHistory.values()) {
-                for (MessageModel m : list) {
-                    if (m.id == idToRevoke) {
-                        m.content = "🚫 This message was deleted";
-                        if (messageList.getItems() == list) messageList.refresh();
-                        return;
+
+            // Use Platform.runLater to force the UI to update
+            Platform.runLater(() -> {
+                for (ObservableList<MessageModel> list : chatHistory.values()) {
+                    for (MessageModel m : list) {
+                        if (m.id == idToRevoke) {
+                            m.content = "🚫 This message was deleted";
+                            // Force list to redraw this item
+                            if (messageList.getItems() == list) {
+                                messageList.refresh();
+                            }
+                        }
                     }
                 }
-            }
+            });
         }
     }
 
@@ -404,23 +382,18 @@ public class ChatController {
     }
 
     private void setupListViews() {
-        // LISTENER FOR SWITCHING CHATS
+        // 1. Switching Chats Listener
         usersList.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            // Only run this if a valid user is selected (avoids null errors when we clearSelection)
             if (newVal != null) {
-                // FORCE AI MODE OFF
                 isAiMode = false;
-
                 String key = cleanUserName(newVal);
-                if (!chatHistory.containsKey(key)) {
-                    chatHistory.put(key, FXCollections.observableArrayList());
-                }
+                if (!chatHistory.containsKey(key)) chatHistory.put(key, FXCollections.observableArrayList());
                 messageList.setItems(chatHistory.get(key));
                 messageList.scrollTo(messageList.getItems().size() - 1);
             }
         });
 
-        // CUSTOM CELLS FOR USER LIST
+        // 2. User List Cell Factory
         usersList.setCellFactory(list -> new ListCell<String>() {
             @Override
             protected void updateItem(String user, boolean empty) {
@@ -439,17 +412,14 @@ public class ChatController {
             }
         });
 
-        // CUSTOM CELLS FOR MESSAGES (BUBBLES)
-// INSIDE setupListViews() -> REPLACE messageList.setCellFactory(...)
-
+        // 3. Message Bubble Cell Factory (With 3-Dots)
         messageList.setCellFactory(list -> new ListCell<MessageModel>() {
             @Override
             protected void updateItem(MessageModel msg, boolean empty) {
                 super.updateItem(msg, empty);
 
                 if (empty || msg == null) {
-                    setGraphic(null);
-                    setStyle("-fx-background-color: transparent;");
+                    setGraphic(null); setStyle("-fx-background-color: transparent;");
                 } else {
                     VBox bubble = new VBox(3);
                     bubble.setMaxWidth(350);
@@ -461,22 +431,33 @@ public class ChatController {
                     timeLbl.setAlignment(Pos.BOTTOM_RIGHT);
                     timeLbl.setMaxWidth(Double.MAX_VALUE);
 
-                    // --- 1. VISIBILITY FIX: Make 3-Dots Bright White & Big ---//new
+                    // --- 3 DOTS MENU ---
                     MenuButton optionsBtn = new MenuButton("⋮");
                     optionsBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-cursor: hand;");
 
-                    // --- 2. SINGLE DELETE OPTION ---
-                    MenuItem deleteItem = new MenuItem("Delete");
-                    deleteItem.setStyle("-fx-text-fill: red;"); // Make text red to indicate danger
-
-                    // --- 3. POPUP LOGIC ---
-                    deleteItem.setOnAction(e -> {
-                        showDeleteDialog(msg);
+                    MenuItem copyItem = new MenuItem("Copy");
+                    copyItem.setOnAction(e -> {
+                        javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
+                        content.putString(msg.content);
+                        javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
                     });
 
-                    optionsBtn.getItems().add(deleteItem);
+                    MenuItem deleteMe = new MenuItem("Delete For Me");
+                    deleteMe.setOnAction(e -> {
+                        getListView().getItems().remove(msg);
+                        if (msg.id != -1) try { client.sendMessage("/deleteMe " + msg.id); } catch (Exception ex) {}
+                    });
 
-                    // Layout Logic (Same as before)
+                    optionsBtn.getItems().addAll(copyItem, deleteMe);
+
+                    // --- SHOW DELETE EVERYONE IF I SENT IT ---
+                    if (msg.isSelf) {
+                        MenuItem deleteEveryone = new MenuItem("Delete For Everyone");
+                        deleteEveryone.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                        deleteEveryone.setOnAction(e -> showDeleteDialog(msg));
+                        optionsBtn.getItems().add(deleteEveryone);
+                    }
+
                     HBox row = new HBox(5);
                     if (msg.isSelf) {
                         row.setAlignment(Pos.CENTER_RIGHT);
@@ -498,8 +479,7 @@ public class ChatController {
                         bubble.getChildren().addAll(nameLbl, textFlow, timeLbl);
                         row.getChildren().addAll(bubble, optionsBtn);
                     }
-                    setGraphic(row);
-                    setStyle("-fx-background-color: transparent;");
+                    setGraphic(row); setStyle("-fx-background-color: transparent;");
                 }
             }
         });
@@ -529,62 +509,36 @@ public class ChatController {
     private void handleReconnectAction() {
         if (!isLoggedIn) {
             reconnectButton.setDisable(true);
+            addSystemMessage("Attempting to reconnect...");
+
+            // 1. CLEAR DATA IMMEDIATELY (Fixes Duplicates)
+            chatHistory.clear();
+            chatHistory.put("Global", FXCollections.observableArrayList());
+            usersList.getItems().clear();
+            usersList.getItems().add("Global");
+            usersList.getItems().add(myUsername + " (You)");
+            messageList.setItems(chatHistory.get("Global"));
+
             new Thread(() -> {
                 try {
-                    Platform.runLater(() -> addSystemMessage("Attempting to reconnect..."));
-
-                    // --- CRITICAL STEP 1: CREATE NEW CLIENT INSTANCE ---
-                    // We pass 'null' for listeners initially, we will set them in a moment.
+                    // 2. CONNECT
                     Client newClient = new Client(null, null);
-
-                    addSystemMessage("1");
-
-                    // --- CRITICAL STEP 2: SETUP LISTENERS BEFORE CONNECTING ---
-                    // We need to define what happens when messages arrive on this NEW client
                     newClient.setMessageListener(msg -> Platform.runLater(() -> handleIncomingMessage(msg)));
+                    newClient.setProgressListener((fileName, percent) -> Platform.runLater(() -> updateProgress(fileName, percent)));
 
-                    newClient.setProgressListener((fileName, percent) ->
-                            Platform.runLater(() -> updateProgress(fileName, percent))
-                    );
-                    addSystemMessage("2");
-                    // --- STEP 3: CONNECT (This starts the new threads inside Client.java) ---
-                    // Note: Your Client.java uses TWO ports (chatPort, filePort).
-                    // Based on your previous code, chat is 19239. I am assuming file is 19240.
-                    // CHECK YOUR SERVER CONSTANTS FOR THE FILE PORT!
-                    int chatPort = 19239;
-                    int filePort = 5000; // <--- UPDATE THIS IF DIFFERENT ON SERVER
-
-                    newClient.connect("127.0.0.1", chatPort, filePort);
-                    addSystemMessage("3");
-                    // --- STEP 4: UPDATE CONTROLLER REFERENCE ---
+                    newClient.connect("127.0.0.1", 19239, 5000);
                     this.client = newClient;
 
-                    // --- STEP 5: RE-AUTHENTICATE ---
-                    // The server treats this as a fresh connection, so we must log in again.
+                    // 3. LOGIN
                     client.sendMessage("AUTH|LOGIN|" + myUsername + "|" + myPassword);
-                    addSystemMessage("3");
-                    // --- STEP 6: FORCE UPDATE LIST ---
-                    // Wait a moment for login to process, then ask for the user list
 
-                    //client.sendMessage("/list");
-                    addSystemMessage("5");
+                    Thread.sleep(500);
+                    client.sendMessage("/list");
+
                     Platform.runLater(() -> {
                         isLoggedIn = true;
                         addSystemMessage("Reconnected successfully!");
-                        usersList.getItems().clear();
-
-                        usersList.getItems().add("Global");
-                        usersList.getItems().add(myUsername + " (You)");
-                        try {
-                            addSystemMessage("6");
-                            Thread.sleep(500);
-                            client.sendMessage("/list");
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
-                        }
-                        reconnectButton.setDisable(false); // Re-enable if you disabled it
+                        reconnectButton.setDisable(false);
                     });
 
                 } catch (Exception e) {
@@ -738,46 +692,42 @@ public class ChatController {
     private void showDeleteDialog(MessageModel msg) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Delete Message");
-        alert.setHeaderText("How do you want to delete this message?");
+        alert.setHeaderText("Choose Delete Option");
         alert.setContentText("This action cannot be undone.");
 
         ButtonType btnMe = new ButtonType("Delete for Me");
         ButtonType btnCancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-
         alert.getButtonTypes().setAll(btnMe, btnCancel);
 
-        // --- LOGIC FIX START ---
-
-        // We calculate time difference
         long diff = System.currentTimeMillis() - msg.rawTimestamp;
         long twoDaysInMillis = 48L * 60L * 60L * 1000L;
 
-        // SHOW BUTTON IF:
-        // 1. I sent it (isSelf)
-        // 2. AND ( It has a valid ID  OR  It is a History Message )
-        // Note: We removed the 'diff' check so you can see the button on old messages too.
-        if (msg.isSelf && msg.id != -1) {
+        // Show button if I sent it and it's not too old
+        if (msg.isSelf && diff < twoDaysInMillis) {
             ButtonType btnEveryone = new ButtonType("Delete for Everyone");
             alert.getButtonTypes().add(1, btnEveryone);
         }
-        // --- LOGIC FIX END ---
 
         alert.showAndWait().ifPresent(type -> {
             if (type.getText().equals("Delete for Me")) {
                 messageList.getItems().remove(msg);
-                if (msg.id != -1) {
-                    try { client.sendMessage("/deleteMe " + msg.id); }
-                    catch (Exception e) { e.printStackTrace(); }
-                }
-            }
+                if (msg.id != -1) try { client.sendMessage("/deleteMe " + msg.id); } catch (Exception e) {}
+            } // ... inside showDeleteDialog ...
+
             else if (type.getText().equals("Delete for Everyone")) {
-                try {
-                    client.sendMessage("/deleteAll " + msg.id);
-                    // Optional: Optimistically update UI
-                    msg.content = "🚫 This message was deleted";
-                    messageList.refresh();
+                if (msg.id == -1) {
+                    addSystemMessage("Error: Please click 'Reconnect' to sync this message.");
+                } else {
+                    try {
+                        // 1. Tell Server
+                        client.sendMessage("/deleteAll " + msg.id);
+
+                        // 2. INSTANT VISUAL UPDATE (The Fix)
+                        msg.content = "🚫 This message was deleted";
+                        messageList.refresh();
+
+                    } catch (Exception e) { e.printStackTrace(); }
                 }
-                catch (Exception e) { e.printStackTrace(); }
             }
         });
     }

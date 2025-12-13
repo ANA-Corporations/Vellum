@@ -9,7 +9,16 @@ import java.util.List;
 
 public class DatabaseManager {
 
-    // --- CONFIGURATION ---
+    /**
+     * --- CONFIGURATION ---
+     * {@code BASE_URL}: Points to your local machine (localhost) on the standard MySQL port (3306).
+     * {@code DB_NAME}: The specific folder/database to store your chat data (Vellum_DataBase).
+     * {@code FULL_URL}: This is the crucial connection string.
+     * {@code useSSL=false}: Tells Java not to look for a secure certificate (fixes common local dev errors).
+     * {@code allowPublicKeyRetrieval=true}: Allows the driver to fetch the server's RSA public key (fixes common MySQL 8.0 + login errors).
+     * {@code serverTimezone=UTC}: Ensures all timestamps are saved in Universal Time to prevent synchronization issues between users in different zones.
+     */
+
     private static final String BASE_URL = "jdbc:mysql://localhost:3306/";
     private static final String DB_NAME = "Vellum_DataBase";
     // Added flags for timezones and security
@@ -17,15 +26,21 @@ public class DatabaseManager {
     private static final String USER = "root";
     private static final String PASS = "root";
 
-    // --- 1. INITIALIZATION (Creates 6 Tables) ---
+    /**
+     * This {@code initialize()} is responsible for making a DataBase if it does not exist.
+     * Secondly it will create {@code six} tables so that the database can be executed or the server can be run
+     * on every machine when it is desired otherwise we had to create manual database which could produce many errors.
+     * @throws SQLException
+     */
+
     public static void initialize() throws SQLException {
-        // A. Create Database if not exists
+        //  Create Database if not exists
         try (Connection conn = DriverManager.getConnection(BASE_URL, USER, PASS);
              Statement stmt = conn.createStatement()) {
             stmt.executeUpdate("CREATE DATABASE IF NOT EXISTS " + DB_NAME);
         }
 
-        // B. Create Tables
+        //  Create Tables
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
 
             // 1. USERS
@@ -327,39 +342,54 @@ public class DatabaseManager {
 
     // Add this to DatabaseManager.java
 
+    // REPLACE THE getAllHistory METHOD IN DatabaseManager.java
+
     public static List<String> getAllHistory(String username) {
         List<String> history = new ArrayList<>();
 
-        // This query fetches ALL messages where the user is Sender OR Recipient OR it's Global
-        // It also checks DeletionLogs to hide deleted messages
+        // SQL LOGIC EXPLAINED:
+        // 1. We join 'chat_clears' to see if the user (param 1) has cleared chat with the 'other person'.
+        // 2. The 'CASE' statement figures out who the 'other person' is:
+        //    - If I sent the message, the other person is the Recipient.
+        //    - If I received the message, the other person is the Sender.
+        // 3. We filter (WHERE) to ensure we only get messages sent AFTER the 'cleared_at' time.
+
         String sql = "SELECT m.id, u_s.username AS sender, u_r.username AS recipient, m.content, m.sent_at, m.is_revoked " +
                 "FROM messages m " +
                 "JOIN users u_s ON m.sender_id = u_s.id " +
                 "LEFT JOIN users u_r ON m.recipient_id = u_r.id " +
+                // --- THE FIX: JOIN CHAT_CLEARS ---
+                "LEFT JOIN chat_clears cc ON cc.user_id = (SELECT id FROM users WHERE username=?) " +
+                "AND cc.other_user_id = (CASE " +
+                "   WHEN u_s.username = ? THEN m.recipient_id " + // If I am sender, other is recipient
+                "   ELSE m.sender_id " +                          // If I am recipient, other is sender
+                "END) " +
+                // --------------------------------
                 "WHERE (u_s.username = ? OR u_r.username = ? OR m.recipient_id IS NULL) " +
                 "AND m.id NOT IN (SELECT message_id FROM deletion_logs WHERE user_id = (SELECT id FROM users WHERE username=?)) " +
+                // --- THE FILTER: ONLY NEWER MESSAGES ---
+                "AND m.sent_at > IFNULL(cc.cleared_at, '1970-01-01') " +
                 "ORDER BY m.sent_at ASC";
 
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, username);
-            pstmt.setString(2, username);
-            pstmt.setString(3, username);
+            // We set the 'username' parameter 5 times because it's used in joins and where clauses
+            pstmt.setString(1, username); // For ChatClears (My ID)
+            pstmt.setString(2, username); // For ChatClears (Case check)
+            pstmt.setString(3, username); // Where Sender = Me
+            pstmt.setString(4, username); // Where Recip = Me
+            pstmt.setString(5, username); // For DeletionLogs
 
             ResultSet rs = pstmt.executeQuery();
             while (rs.next()) {
                 long id = rs.getLong("id");
                 String sender = rs.getString("sender");
-                String recipient = rs.getString("recipient"); // might be null
+                String recipient = rs.getString("recipient");
                 if (recipient == null) recipient = "Global";
 
                 String content = rs.getBoolean("is_revoked") ? "🚫 This message was deleted" : rs.getString("content");
                 String time = rs.getTimestamp("sent_at").toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
 
-                // Format: HISTORY | ID | SENDER | TIME | CONTENT
-                // We don't send recipient in the packet because the Client figures it out:
-                // If Sender != Me, it goes to Sender's tab. If Sender == Me, we need logic (handled below).
-
-                history.add("HISTORY|" + id + "|" + sender + "|" + time + "|" + content);
+                history.add("HISTORY|" + id + "|" + sender + "|" + recipient + "|" + time + "|" + content);
             }
         } catch (SQLException e) { e.printStackTrace(); }
         return history;
