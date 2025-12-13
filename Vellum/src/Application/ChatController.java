@@ -139,23 +139,34 @@ public class ChatController {
         }
 
         // --- LIVE MESSAGES ---
+        // Inside ChatController.java -> handleIncomingMessage()
+
+        // ... existing code ...
         else if (type.equals("GLOBAL")) {
-            // Live Global (ID = -1 until synced)
-            addMessageToChat("Global", new MessageModel(parts[1], parts[3], parts[2], false));
+            // NEW FORMAT: GLOBAL | ID | Sender | Time | Content
+            long msgId = Long.parseLong(parts[1]);
+            String sender = parts[2];
+            String time = parts[3];
+            String content = parts[4];
+
+            addMessageToChat("Global", new MessageModel(msgId, sender, content, time, false, System.currentTimeMillis()));
         }
         else if (type.equals("PRIVATE")) {
-            // Live Private
-            String sender = parts[1];
-            String time = parts[2];
-            String content = parts[3];
+            // NEW FORMAT: PRIVATE | ID | Sender | Time | Content
+            long msgId = Long.parseLong(parts[1]);
+            String sender = parts[2];
+            String time = parts[3];
+            String content = parts[4];
 
             if (sender.equals("Vellum AI")) {
-                // Live AI Message (ID = -1, will be synced if you sent it, or just added if AI sent it)
+                // AI logic remains same (or you can update if needed, but usually AI follows different path)
                 aiHistory.add(new MessageModel("Vellum AI", content, time, false));
                 if (isAiMode) messageList.scrollTo(aiHistory.size() - 1);
                 return;
             }
-            addMessageToChat(sender, new MessageModel(sender, content, time, false));
+
+            // Pass the msgId to the model
+            addMessageToChat(sender, new MessageModel(msgId, sender, content, time, false, System.currentTimeMillis()));
         }
 
         // --- HISTORY LOADING ---
@@ -532,16 +543,11 @@ public class ChatController {
                         getListView().getItems().remove(msg);
                         if (msg.id != -1) {
                             try {
-                                // FIX: Check if we are deleting an AI message or a normal one
-                                // We check if the sender is the AI, or if the message exists in the AI history list
-                                String type = "REGULAR";
-                                if (msg.sender.equals("Vellum AI") || aiHistory.contains(msg)) {
-                                    type = "AI";
-                                }
+                                // FIX: Rely on the 'isAiMode' flag.
+                                // If we are in AI mode, ALWAYS send "AI" as the type.
+                                String type = isAiMode ? "AI" : "REGULAR";
 
-                                // Send the new command format: /deleteMe [ID] [TYPE]
                                 client.sendMessage("/deleteMe " + msg.id + " " + type);
-
                             } catch (Exception ex) {
                                 ex.printStackTrace();
                             }
@@ -613,6 +619,7 @@ public class ChatController {
 
             // 1. CLEAR DATA IMMEDIATELY (Fixes Duplicates)
             chatHistory.clear();
+            aiHistory.clear();
             chatHistory.put("Global", FXCollections.observableArrayList());
             usersList.getItems().clear();
             usersList.getItems().add("Global");

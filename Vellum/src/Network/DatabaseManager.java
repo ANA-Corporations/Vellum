@@ -215,31 +215,32 @@ public class DatabaseManager {
     }
 
     // --- DELETION ---
-    // UPDATED: Now handles both Human (Soft Delete) and AI (Hard Delete)
+    // In DatabaseManager.java
+
     public static void deleteMessageForMe(String username, long messageId, String type) {
-        if (type.equalsIgnoreCase("AI")) {
-            // --- PATH A: AI Message ---
-            // Since AI chats are private, we can just delete the row entirely.
-            // This avoids the Foreign Key error in deletion_logs.
+        // Check if the client said this is an AI chat message
+        if (type != null && type.equalsIgnoreCase("AI")) {
+            // --- PATH A: AI CHAT (Hard Delete) ---
+            // This works for BOTH your questions and the AI's answers
+            // because both are stored in 'ai_chat_logs' linked to your user_id.
             String sql = "DELETE FROM ai_chat_logs WHERE id = ? AND user_id = (SELECT id FROM users WHERE username=?)";
 
             try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setLong(1, messageId);
                 pstmt.setString(2, username);
                 pstmt.executeUpdate();
-                System.out.println("DEBUG: Deleted AI Message ID " + messageId);
+                System.out.println("DEBUG: Deleted AI Log ID: " + messageId);
             } catch (SQLException e) { e.printStackTrace(); }
 
         } else {
-            // --- PATH B: Regular Message ---
-            // Use the existing Soft Delete logic (hides it, doesn't erase it)
+            // --- PATH B: HUMAN CHAT (Soft Delete) ---
             String sql = "INSERT IGNORE INTO deletion_logs (user_id, message_id) VALUES ((SELECT id FROM users WHERE username=?), ?)";
 
             try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, username);
                 pstmt.setLong(2, messageId);
                 pstmt.executeUpdate();
-                System.out.println("DEBUG: Soft deleted Human Message ID " + messageId);
+                System.out.println("DEBUG: Soft Deleted Human Msg ID: " + messageId);
             } catch (SQLException e) { e.printStackTrace(); }
         }
     }

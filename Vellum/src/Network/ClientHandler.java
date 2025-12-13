@@ -188,14 +188,16 @@ public class ClientHandler extends Thread {
                         // 1. Save to DB & Get ID
                         long realId = DatabaseManager.saveMessage(username, recipient, msgBody);
 
-                        // 2. Send Sync ID AND TIME back (The Fix)
+                        // 2. Send Sync ID (Keep this)
                         chatOutput.writeUTF("MSG_SYNC|" + realId + "|" + time);
 
-                        // 3. Broadcast
+                        // 3. Broadcast (UPDATE THIS PART)
                         if (recipient.equalsIgnoreCase("Global")) {
-                            broadcastRaw("GLOBAL|" + username + "|" + time + "|" + msgBody);
+                            // ADD realId to the packet
+                            broadcastRaw("GLOBAL|" + realId + "|" + username + "|" + time + "|" + msgBody);
                         } else {
-                            privateMessageRaw(recipient, "PRIVATE|" + username + "|" + time + "|" + msgBody);
+                            // ADD realId to the packet
+                            privateMessageRaw(recipient, "PRIVATE|" + realId + "|" + username + "|" + time + "|" + msgBody);
                         }
                     }
                 }
@@ -359,11 +361,7 @@ public class ClientHandler extends Thread {
                 String[] parts = command.split(" ");
                 long msgId = Long.parseLong(parts[1]);
 
-                // Check if the client sent a 3rd part specifying the type
-                String type = "REGULAR";
-                if (parts.length > 2) {
-                    type = parts[2];
-                }
+                String type = (parts.length > 2) ? parts[2] : "REGULAR";
 
                 // Call the updated Database method
                 DatabaseManager.deleteMessageForMe(this.username, msgId, type);
