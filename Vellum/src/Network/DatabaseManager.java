@@ -11,7 +11,7 @@ public class DatabaseManager {
 
     private static final String BASE_URL = "jdbc:mysql://localhost:3306/";
     private static final String DB_NAME = "Vellum_DataBase";
-    private static final String FULL_URL = BASE_URL + DB_NAME + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String FULL_URL = BASE_URL + DB_NAME + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=SYSTEM";
     private static final String USER = "root";
     private static final String PASS = "root";
 

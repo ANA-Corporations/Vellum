@@ -222,27 +222,32 @@ public class ChatController {
         }
 
         // --- SYNC (ID UPDATE) ---
+        // ... inside handleIncomingMessage ...
+
         else if (type.equals("MSG_SYNC")) {
+            // Format: MSG_SYNC | RealID | ServerTime
             long realId = Long.parseLong(parts[1]);
+            String serverTime = parts[2]; // <--- NEW
+
             String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
 
-            // If in AI Mode, update AI History
-            if (isAiMode) {
-                for (int i = aiHistory.size() - 1; i >= 0; i--) {
-                    MessageModel m = aiHistory.get(i);
+            // Helper to update the list
+            ObservableList<MessageModel> targetList = null;
+            if (isAiMode) targetList = aiHistory;
+            else if (chatHistory.containsKey(currentChat)) targetList = chatHistory.get(currentChat);
+
+            if (targetList != null) {
+                // Search backwards for the unsynced message
+                for (int i = targetList.size() - 1; i >= 0; i--) {
+                    MessageModel m = targetList.get(i);
                     if (m.isSelf && m.id == -1) {
-                        m.id = realId;
-                        break;
-                    }
-                }
-            }
-            // Else update Human Chat
-            else if (chatHistory.containsKey(currentChat)) {
-                ObservableList<MessageModel> msgs = chatHistory.get(currentChat);
-                for (int i = msgs.size() - 1; i >= 0; i--) {
-                    MessageModel m = msgs.get(i);
-                    if (m.isSelf && m.id == -1) {
-                        m.id = realId;
+                        m.id = realId;        // Sync ID
+                        m.time = serverTime;  // Sync Time
+
+                        // FORCE UI REFRESH (So the time updates visually)
+                        messageList.refresh();
+
+                        System.out.println("DEBUG: Synced ID " + realId + " Time " + serverTime);
                         break;
                     }
                 }

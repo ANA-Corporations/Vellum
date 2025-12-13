@@ -170,8 +170,8 @@ public class ClientHandler extends Thread {
                         // 1. Save User Question & Get ID
                         long questionId = DatabaseManager.saveAIMessage(username, msgBody, true);
 
-                        // 2. Send Sync ID back to User (So they can delete it)
-                        chatOutput.writeUTF("MSG_SYNC|" + questionId);
+                        // 2. Send Sync ID AND TIME back to User (The Fix)
+                        chatOutput.writeUTF("MSG_SYNC|" + questionId + "|" + time);
 
                         // 3. Ask AI
                         String aiResponse = OllamaService.askAI(username, msgBody);
@@ -188,8 +188,8 @@ public class ClientHandler extends Thread {
                         // 1. Save to DB & Get ID
                         long realId = DatabaseManager.saveMessage(username, recipient, msgBody);
 
-                        // 2. Send Sync ID back
-                        chatOutput.writeUTF("MSG_SYNC|" + realId);
+                        // 2. Send Sync ID AND TIME back (The Fix)
+                        chatOutput.writeUTF("MSG_SYNC|" + realId + "|" + time);
 
                         // 3. Broadcast
                         if (recipient.equalsIgnoreCase("Global")) {
@@ -361,14 +361,34 @@ public class ClientHandler extends Thread {
             } catch (Exception e) { e.printStackTrace(); }
         }
         // --- NEW COMMAND: DELETE FOR EVERYONE ---
+        // Inside ClientHandler.java -> clientCommands(...)
+
         else if (command.startsWith("/deleteAll")) {
             try {
                 long msgId = Long.parseLong(command.split(" ")[1]);
+
+                // 1. Delete in Database
                 String result = DatabaseManager.deleteMessageForEveryone(this.username, msgId);
 
                 if (result.equals("SUCCESS")) {
-                    // Notify EVERYONE to update this message to "🚫 Deleted"
-                    broadcastRaw("REVOKE|" + msgId);
+                    // 2. BROADCAST REVOKE TO EVERYONE (The Fix)
+                    // We send "REVOKE|123" to ALL connected users.
+                    // Why all? Because we don't know exactly who has the message loaded.
+                    // It is safer and simpler to tell everyone "If you have message #123, hide it."
+
+                    String revokePacket = "REVOKE|" + msgId;
+
+                    synchronized (clients) {
+                        for (ClientHandler client : clients.values()) {
+                            try {
+                                // Send to everyone (Receiver AND Sender)
+                                // Even though Sender already hid it locally, this ensures sync.
+                                client.chatOutput.writeUTF(revokePacket);
+                            } catch (IOException e) {
+                                // Ignore disconnected clients
+                            }
+                        }
+                    }
                 } else {
                     chatOutput.writeUTF("SYSTEM|Server| |" + result);
                 }
