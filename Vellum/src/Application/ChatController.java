@@ -127,31 +127,38 @@ public class ChatController {
 
     // --- MESSAGE HANDLER ---
     private void handleIncomingMessage(String rawMessage) {
+        // 1. Split by 7 to handle all fields (ID, Recipient, etc.)
         String[] parts = rawMessage.split("\\|", 7);
 
         if (parts.length < 2) return;
         String type = parts[0];
 
-        // --- SYSTEM & LIVE MESSAGES ---
+        // --- SYSTEM & COMMANDS ---
         if (type.equals("SYSTEM")) {
             if (parts.length >= 4) handleSystemCommand(parts[3]);
         }
+
+        // --- LIVE MESSAGES ---
         else if (type.equals("GLOBAL")) {
+            // Live Global (ID = -1 until synced)
             addMessageToChat("Global", new MessageModel(parts[1], parts[3], parts[2], false));
         }
         else if (type.equals("PRIVATE")) {
+            // Live Private
             String sender = parts[1];
             String time = parts[2];
             String content = parts[3];
 
             if (sender.equals("Vellum AI")) {
+                // Live AI Message (ID = -1, will be synced if you sent it, or just added if AI sent it)
                 aiHistory.add(new MessageModel("Vellum AI", content, time, false));
                 if (isAiMode) messageList.scrollTo(aiHistory.size() - 1);
                 return;
             }
             addMessageToChat(sender, new MessageModel(sender, content, time, false));
         }
-        // --- HISTORY (FIXED DUPLICATE CHECK) ---
+
+        // --- HISTORY LOADING ---
         else if (type.equals("HISTORY")) {
             try {
                 long id = Long.parseLong(parts[1]);
@@ -159,11 +166,12 @@ public class ChatController {
                 String hRecipient = parts[3];
                 String hTime = parts[4];
                 String hContent = parts[5];
-                long hRawTime = System.currentTimeMillis();
+                long hRawTime = System.currentTimeMillis(); // Set to NOW so delete works
 
                 boolean isMe = hSender.equalsIgnoreCase(myUsername);
                 String chatKey = "Global";
 
+                // Tab Logic
                 if (hRecipient.equalsIgnoreCase("Global")) chatKey = "Global";
                 else if (isMe) chatKey = hRecipient;
                 else chatKey = hSender;
@@ -172,37 +180,95 @@ public class ChatController {
                     chatHistory.put(chatKey, FXCollections.observableArrayList());
                 }
 
-                // 1. DUPLICATE CHECK
-                // We loop through the existing list. If we find this ID, we STOP.
+                // Duplicate Check
                 boolean exists = false;
                 for (MessageModel m : chatHistory.get(chatKey)) {
                     if (m.id == id) { exists = true; break; }
                 }
-
-                // 2. ONLY ADD IF NEW
                 if (!exists) {
                     chatHistory.get(chatKey).add(new MessageModel(id, hSender, hContent, hTime, isMe, hRawTime));
+                }
+
+                // Add user to sidebar if missing
+                if (!chatKey.equals("Global")) {
+                    String finalKey = chatKey;
+                    if (usersList.getItems().stream().noneMatch(u -> u.equalsIgnoreCase(finalKey))) {
+                        usersList.getItems().add(finalKey);
+                    }
                 }
 
             } catch (Exception e) {
                 System.out.println("Error parsing history: " + rawMessage);
             }
         }
-        // --- REVOKE (FIXED UI UPDATE) ---
+
+        // --- AI HISTORY (THE NEW PART) ---
+        else if (type.equals("AI_HISTORY")) {
+            try {
+                // Format: AI_HISTORY | ID | Sender | Time | Content
+                long id = Long.parseLong(parts[1]);
+                String hSender = parts[2];
+                String hTime = parts[3];
+                String hContent = parts[4];
+
+                boolean isMe = hSender.equalsIgnoreCase(myUsername);
+
+                // Add to AI History
+                aiHistory.add(new MessageModel(id, hSender, hContent, hTime, isMe, System.currentTimeMillis()));
+
+            } catch (Exception e) {
+                System.out.println("Error parsing AI history");
+            }
+        }
+
+        // --- SYNC (ID UPDATE) ---
+        else if (type.equals("MSG_SYNC")) {
+            long realId = Long.parseLong(parts[1]);
+            String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
+
+            // If in AI Mode, update AI History
+            if (isAiMode) {
+                for (int i = aiHistory.size() - 1; i >= 0; i--) {
+                    MessageModel m = aiHistory.get(i);
+                    if (m.isSelf && m.id == -1) {
+                        m.id = realId;
+                        break;
+                    }
+                }
+            }
+            // Else update Human Chat
+            else if (chatHistory.containsKey(currentChat)) {
+                ObservableList<MessageModel> msgs = chatHistory.get(currentChat);
+                for (int i = msgs.size() - 1; i >= 0; i--) {
+                    MessageModel m = msgs.get(i);
+                    if (m.isSelf && m.id == -1) {
+                        m.id = realId;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // --- DELETION ---
         else if (type.equals("REVOKE")) {
             long idToRevoke = Long.parseLong(parts[1]);
-
-            // Use Platform.runLater to force the UI to update
             Platform.runLater(() -> {
+                // Check Human Chats
                 for (ObservableList<MessageModel> list : chatHistory.values()) {
                     for (MessageModel m : list) {
                         if (m.id == idToRevoke) {
                             m.content = "🚫 This message was deleted";
-                            // Force list to redraw this item
-                            if (messageList.getItems() == list) {
-                                messageList.refresh();
-                            }
+                            if (messageList.getItems() == list) messageList.refresh();
+                            return;
                         }
+                    }
+                }
+                // Check AI Chat
+                for (MessageModel m : aiHistory) {
+                    if (m.id == idToRevoke) {
+                        m.content = "🚫 This message was deleted";
+                        if (isAiMode) messageList.refresh();
+                        return;
                     }
                 }
             });

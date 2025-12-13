@@ -140,6 +140,8 @@ public class ClientHandler extends Thread {
 
             // --- 3. MESSAGE LOOP ---
             while (true) {
+                // ... inside while(true) loop ...
+
                 String message = chatInput.readUTF();
                 String time = LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a"));
 
@@ -160,29 +162,41 @@ public class ClientHandler extends Thread {
                         }
                     }
 
-                    // SAVE TO DATABASE
-                    DatabaseManager.saveMessage(username, recipient, msgBody);
+                    // --- LOGIC SPLIT: AI vs HUMAN ---
 
-                    if (recipient.equalsIgnoreCase("Global")) {
-                        // Broadcast to everyone ELSE
-                        broadcastRaw("GLOBAL|" + username + "|" + time + "|" + msgBody);
-                    } else {
-                        privateMessageRaw(recipient, "PRIVATE|" + username + "|" + time + "|" + msgBody);
-                    }
-                    //AI Input/Output
-                    //AI Input/Output
                     if (recipient.equalsIgnoreCase("Vellum AI")) {
-                        // 1. Save User's Question to DB
-                        DatabaseManager.saveAIMessage(username, msgBody, true);
+                        // === PATH A: AI CHAT ===
 
-                        // 2. Ask AI (Blocking)
+                        // 1. Save User Question & Get ID
+                        long questionId = DatabaseManager.saveAIMessage(username, msgBody, true);
+
+                        // 2. Send Sync ID back to User (So they can delete it)
+                        chatOutput.writeUTF("MSG_SYNC|" + questionId);
+
+                        // 3. Ask AI
                         String aiResponse = OllamaService.askAI(username, msgBody);
 
-                        // 3. Save AI's Answer to DB
+                        // 4. Save AI Answer
                         DatabaseManager.saveAIMessage(username, aiResponse, false);
 
-                        // 4. Send back to User
+                        // 5. Send Answer to User
                         chatOutput.writeUTF("PRIVATE|Vellum AI|" + time + "|" + aiResponse);
+
+                    } else {
+                        // === PATH B: HUMAN CHAT (Global / Private) ===
+
+                        // 1. Save to DB & Get ID
+                        long realId = DatabaseManager.saveMessage(username, recipient, msgBody);
+
+                        // 2. Send Sync ID back
+                        chatOutput.writeUTF("MSG_SYNC|" + realId);
+
+                        // 3. Broadcast
+                        if (recipient.equalsIgnoreCase("Global")) {
+                            broadcastRaw("GLOBAL|" + username + "|" + time + "|" + msgBody);
+                        } else {
+                            privateMessageRaw(recipient, "PRIVATE|" + username + "|" + time + "|" + msgBody);
+                        }
                     }
                 }
             }

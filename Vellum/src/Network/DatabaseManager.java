@@ -9,38 +9,18 @@ import java.util.List;
 
 public class DatabaseManager {
 
-    /**
-     * --- CONFIGURATION ---
-     * {@code BASE_URL}: Points to your local machine (localhost) on the standard MySQL port (3306).
-     * {@code DB_NAME}: The specific folder/database to store your chat data (Vellum_DataBase).
-     * {@code FULL_URL}: This is the crucial connection string.
-     * {@code useSSL=false}: Tells Java not to look for a secure certificate (fixes common local dev errors).
-     * {@code allowPublicKeyRetrieval=true}: Allows the driver to fetch the server's RSA public key (fixes common MySQL 8.0 + login errors).
-     * {@code serverTimezone=UTC}: Ensures all timestamps are saved in Universal Time to prevent synchronization issues between users in different zones.
-     */
-
     private static final String BASE_URL = "jdbc:mysql://localhost:3306/";
     private static final String DB_NAME = "Vellum_DataBase";
-    // Added flags for timezones and security
     private static final String FULL_URL = BASE_URL + DB_NAME + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
     private static final String USER = "root";
     private static final String PASS = "root";
 
-    /**
-     * This {@code initialize()} is responsible for making a DataBase if it does not exist.
-     * Secondly it will create {@code six} tables so that the database can be executed or the server can be run
-     * on every machine when it is desired otherwise we had to create manual database which could produce many errors.
-     * @throws SQLException
-     */
-
     public static void initialize() throws SQLException {
-        //  Create Database if not exists
         try (Connection conn = DriverManager.getConnection(BASE_URL, USER, PASS);
              Statement stmt = conn.createStatement()) {
             stmt.executeUpdate("CREATE DATABASE IF NOT EXISTS " + DB_NAME);
         }
 
-        //  Create Tables
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
 
             // 1. USERS
@@ -53,7 +33,7 @@ public class DatabaseManager {
                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
                     ") CHARACTER SET utf8mb4");
 
-            // 2. MESSAGES (Human Chat)
+            // 2. MESSAGES
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS messages (" +
                     "id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
                     "sender_id INT NOT NULL, " +
@@ -65,7 +45,7 @@ public class DatabaseManager {
                     "FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE" +
                     ") CHARACTER SET utf8mb4");
 
-            // 3. DELETION LOGS (Delete For Me - Human Chat)
+            // 3. DELETION LOGS
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS deletion_logs (" +
                     "user_id INT, " +
                     "message_id BIGINT, " +
@@ -75,7 +55,7 @@ public class DatabaseManager {
                     "FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE" +
                     ")");
 
-            // 4. CHAT CLEARS (Clear History - Human Chat)
+            // 4. CHAT CLEARS
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS chat_clears (" +
                     "user_id INT, " +
                     "other_user_id INT, " +
@@ -85,7 +65,7 @@ public class DatabaseManager {
                     "FOREIGN KEY (other_user_id) REFERENCES users(id) ON DELETE CASCADE" +
                     ")");
 
-            // 5. FILE TRANSFERS (File Metadata)
+            // 5. FILE TRANSFERS
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS file_transfers (" +
                     "id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
                     "sender_id INT NOT NULL, " +
@@ -97,7 +77,7 @@ public class DatabaseManager {
                     "FOREIGN KEY (recipient_id) REFERENCES users(id)" +
                     ")");
 
-            // 6. AI CHAT LOGS (New 6th Table)
+            // 6. AI CHAT LOGS
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS ai_chat_logs (" +
                     "id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
                     "user_id INT NOT NULL, " +
@@ -113,11 +93,22 @@ public class DatabaseManager {
 
     private static void createSystemUser(Connection conn) {
         try {
+            // Create Server Admin
             PreparedStatement check = conn.prepareStatement("SELECT id FROM users WHERE username = 'Server'");
             if (!check.executeQuery().next()) {
                 conn.createStatement().executeUpdate(
                         "INSERT INTO users (username, password_hash, salt, role) VALUES ('Server', 'SYS', 'SYS', 'ADMIN')");
             }
+
+            // --- FIX START: Create Dummy User for Global Chat ---
+            // This allows us to link 'Global Clear' to a valid ID instead of NULL
+            PreparedStatement checkGlobal = conn.prepareStatement("SELECT id FROM users WHERE username = '__GLOBAL__'");
+            if (!checkGlobal.executeQuery().next()) {
+                conn.createStatement().executeUpdate(
+                        "INSERT INTO users (username, password_hash, salt, role) VALUES ('__GLOBAL__', 'SYS', 'SYS', 'SYSTEM')");
+            }
+            // --- FIX END ---
+
         } catch (SQLException ignored) {}
     }
 
@@ -151,8 +142,10 @@ public class DatabaseManager {
         return false;
     }
 
-    // --- MESSAGING (HUMAN) ---
-    public static void saveMessage(String sender, String recipient, String content) {
+    // --- MESSAGING ---
+    // Returns ID so we can send MSG_SYNC to client
+    public static long saveMessage(String sender, String recipient, String content) {
+        long generatedId = -1;
         String sql = "INSERT INTO messages (sender_id, recipient_id, content) VALUES (" +
                 "(SELECT id FROM users WHERE username=?), " +
                 "(SELECT id FROM users WHERE username=?), ?)";
@@ -162,7 +155,9 @@ public class DatabaseManager {
                     "(SELECT id FROM users WHERE username=?), NULL, ?)";
         }
 
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
             pstmt.setString(1, sender);
             if (!recipient.equalsIgnoreCase("Global")) {
                 pstmt.setString(2, recipient);
@@ -170,23 +165,17 @@ public class DatabaseManager {
             } else {
                 pstmt.setString(2, content);
             }
-            pstmt.executeUpdate();
+
+            int affectedRows = pstmt.executeUpdate();
+            if (affectedRows > 0) {
+                try (ResultSet rs = pstmt.getGeneratedKeys()) {
+                    if (rs.next()) generatedId = rs.getLong(1);
+                }
+            }
         } catch (SQLException e) { e.printStackTrace(); }
+        return generatedId;
     }
 
-    // --- MESSAGING (AI) ---
-    public static void saveAIMessage(String username, String content, boolean isUserSent) {
-        String sql = "INSERT INTO ai_chat_logs (user_id, sender_type, content) " +
-                "VALUES ((SELECT id FROM users WHERE username=?), ?, ?)";
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, username);
-            pstmt.setString(2, isUserSent ? "USER" : "AI");
-            pstmt.setString(3, content);
-            pstmt.executeUpdate();
-        } catch (SQLException e) { e.printStackTrace(); }
-    }
-
-    // --- FILE TRANSFER ---
     public static void saveFileTransfer(String sender, String recipient, String fileName, long size) {
         String sql = "INSERT INTO file_transfers (sender_id, recipient_id, file_name, file_size) VALUES (" +
                 "(SELECT id FROM users WHERE username=?), (SELECT id FROM users WHERE username=?), ?, ?)";
@@ -203,79 +192,7 @@ public class DatabaseManager {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    // --- HISTORY RETRIEVAL ---
-
-    // 1. Get Human Chat
-    public static List<String> getChatHistory(String viewer, String otherPerson) {
-        List<String> history = new ArrayList<>();
-        boolean isGlobal = otherPerson.equalsIgnoreCase("Global");
-        String sql;
-
-        if (isGlobal) {
-            sql = "SELECT m.id, u_s.username AS sender, 'Global' AS recipient, m.content, m.sent_at, m.is_revoked " +
-                    "FROM messages m JOIN users u_s ON m.sender_id = u_s.id " +
-                    "WHERE m.recipient_id IS NULL " +
-                    "AND m.id NOT IN (SELECT message_id FROM deletion_logs WHERE user_id = (SELECT id FROM users WHERE username=?)) " +
-                    "ORDER BY m.sent_at ASC";
-        } else {
-            sql = "SELECT m.id, u_s.username AS sender, u_r.username AS recipient, m.content, m.sent_at, m.is_revoked " +
-                    "FROM messages m JOIN users u_s ON m.sender_id = u_s.id " +
-                    "JOIN users u_r ON m.recipient_id = u_r.id " +
-                    "LEFT JOIN chat_clears cc ON cc.user_id = (SELECT id FROM users WHERE username=?) " +
-                    "AND cc.other_user_id = (SELECT id FROM users WHERE username=?) " +
-                    "WHERE ((u_s.username = ? AND u_r.username = ?) OR (u_s.username = ? AND u_r.username = ?)) " +
-                    "AND (m.sent_at > IFNULL(cc.cleared_at, '1970-01-01')) " +
-                    "AND m.id NOT IN (SELECT message_id FROM deletion_logs WHERE user_id = (SELECT id FROM users WHERE username=?)) " +
-                    "ORDER BY m.sent_at ASC";
-        }
-
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            if (isGlobal) {
-                pstmt.setString(1, viewer);
-            } else {
-                pstmt.setString(1, viewer); pstmt.setString(2, otherPerson);
-                pstmt.setString(3, viewer); pstmt.setString(4, otherPerson);
-                pstmt.setString(5, otherPerson); pstmt.setString(6, viewer);
-                pstmt.setString(7, viewer);
-            }
-            ResultSet rs = pstmt.executeQuery();
-            while (rs.next()) {
-                long id = rs.getLong("id");
-                String sender = rs.getString("sender");
-                String content = rs.getBoolean("is_revoked") ? "🚫 This message was deleted" : rs.getString("content");
-                String time = rs.getTimestamp("sent_at").toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
-                history.add("HISTORY|" + id + "|" + sender + "|" + time + "|" + content);
-            }
-        } catch (SQLException e) { e.printStackTrace(); }
-        return history;
-    }
-
-    // 2. Get AI Chat
-    public static List<String> getAIHistory(String username) {
-        List<String> history = new ArrayList<>();
-        String sql = "SELECT sender_type, content, sent_at FROM ai_chat_logs " +
-                "WHERE user_id = (SELECT id FROM users WHERE username=?) " +
-                "ORDER BY sent_at ASC";
-
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, username);
-            ResultSet rs = pstmt.executeQuery();
-
-            while (rs.next()) {
-                String type = rs.getString("sender_type");
-                String content = rs.getString("content");
-                String time = rs.getTimestamp("sent_at").toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
-                // We use -1 as ID for AI messages for now since we usually don't delete them individually
-                String senderDisplay = type.equals("USER") ? username : "AI Assistant";
-                history.add("AI_HISTORY|" + senderDisplay + "|" + time + "|" + content);
-            }
-        } catch (SQLException e) { e.printStackTrace(); }
-        return history;
-    }
-
-    // --- DELETION LOGIC (HUMAN & AI) ---
-
-    // 1. Delete Single Message (Human) - For Me Only
+    // --- DELETION ---
     public static void deleteMessageForMe(String username, long messageId) {
         String sql = "INSERT IGNORE INTO deletion_logs (user_id, message_id) VALUES ((SELECT id FROM users WHERE username=?), ?)";
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -285,39 +202,29 @@ public class DatabaseManager {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    // 2. Delete Single Message (Human) - For Everyone (48h Limit)
-    public static String deleteMessageForEveryone(String username, long messageId) {
-        String checkSql = "SELECT u.username, m.sent_at FROM messages m JOIN users u ON m.sender_id = u.id WHERE m.id = ?";
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(checkSql)) {
-            pstmt.setLong(1, messageId);
-            ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) {
-                if (!rs.getString("username").equalsIgnoreCase(username)) return "You can only delete your own messages.";
-                if (ChronoUnit.HOURS.between(rs.getTimestamp("sent_at").toLocalDateTime(), LocalDateTime.now()) > 48) return "Message is too old to delete.";
 
-                try (PreparedStatement update = conn.prepareStatement("UPDATE messages SET is_revoked = TRUE WHERE id = ?")) {
-                    update.setLong(1, messageId);
-                    update.executeUpdate();
-                    return "SUCCESS";
-                }
-            }
-        } catch (SQLException e) { return "DB Error"; }
-        return "Message not found.";
-    }
-
-    // 3. Clear Chat (Human)
+    // --- FIX START: CLEAR CHAT LOGIC ---
     public static void clearChat(String username, String otherPerson) {
-        String sql = "INSERT INTO chat_clears (user_id, other_user_id, cleared_at) " +
+        String sql;
+        String target = otherPerson;
+
+        // If Global, use the Marker User ID
+        if (otherPerson.equalsIgnoreCase("Global")) {
+            target = "__GLOBAL__";
+        }
+
+        sql = "INSERT INTO chat_clears (user_id, other_user_id, cleared_at) " +
                 "VALUES ((SELECT id FROM users WHERE username=?), (SELECT id FROM users WHERE username=?), NOW()) " +
                 "ON DUPLICATE KEY UPDATE cleared_at = NOW()";
+
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, username);
-            pstmt.setString(2, otherPerson);
+            pstmt.setString(2, target);
             pstmt.executeUpdate();
         } catch (SQLException e) { e.printStackTrace(); }
     }
+    // --- FIX END ---
 
-    // 4. Clear Chat (AI) - Wipes the table for this user
     public static void clearAIHistory(String username) {
         String sql = "DELETE FROM ai_chat_logs WHERE user_id = (SELECT id FROM users WHERE username=?)";
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -326,58 +233,36 @@ public class DatabaseManager {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    // --- SECURITY UTILS ---
-    private static String generateSalt() {
-        byte[] salt = new byte[16];
-        new SecureRandom().nextBytes(salt);
-        return Base64.getEncoder().encodeToString(salt);
-    }
-    private static String hashPassword(String password, String salt) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            md.update(Base64.getDecoder().decode(salt));
-            return Base64.getEncoder().encodeToString(md.digest(password.getBytes()));
-        } catch (Exception e) { throw new RuntimeException(e); }
-    }
-
-    // Add this to DatabaseManager.java
-
-    // REPLACE THE getAllHistory METHOD IN DatabaseManager.java
-
+    // --- FIX START: HISTORY LOGIC ---
     public static List<String> getAllHistory(String username) {
         List<String> history = new ArrayList<>();
-
-        // SQL LOGIC EXPLAINED:
-        // 1. We join 'chat_clears' to see if the user (param 1) has cleared chat with the 'other person'.
-        // 2. The 'CASE' statement figures out who the 'other person' is:
-        //    - If I sent the message, the other person is the Recipient.
-        //    - If I received the message, the other person is the Sender.
-        // 3. We filter (WHERE) to ensure we only get messages sent AFTER the 'cleared_at' time.
 
         String sql = "SELECT m.id, u_s.username AS sender, u_r.username AS recipient, m.content, m.sent_at, m.is_revoked " +
                 "FROM messages m " +
                 "JOIN users u_s ON m.sender_id = u_s.id " +
                 "LEFT JOIN users u_r ON m.recipient_id = u_r.id " +
-                // --- THE FIX: JOIN CHAT_CLEARS ---
+
+                // JOIN CHAT_CLEARS: Check Private OR Global (__GLOBAL__)
                 "LEFT JOIN chat_clears cc ON cc.user_id = (SELECT id FROM users WHERE username=?) " +
-                "AND cc.other_user_id = (CASE " +
-                "   WHEN u_s.username = ? THEN m.recipient_id " + // If I am sender, other is recipient
-                "   ELSE m.sender_id " +                          // If I am recipient, other is sender
-                "END) " +
-                // --------------------------------
+                "AND cc.other_user_id = ( " +
+                "    CASE " +
+                "        WHEN m.recipient_id IS NULL THEN (SELECT id FROM users WHERE username='__GLOBAL__') " +
+                "        WHEN u_s.username = ? THEN m.recipient_id " +
+                "        ELSE m.sender_id " +
+                "    END " +
+                ") " +
+
                 "WHERE (u_s.username = ? OR u_r.username = ? OR m.recipient_id IS NULL) " +
                 "AND m.id NOT IN (SELECT message_id FROM deletion_logs WHERE user_id = (SELECT id FROM users WHERE username=?)) " +
-                // --- THE FILTER: ONLY NEWER MESSAGES ---
                 "AND m.sent_at > IFNULL(cc.cleared_at, '1970-01-01') " +
                 "ORDER BY m.sent_at ASC";
 
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            // We set the 'username' parameter 5 times because it's used in joins and where clauses
-            pstmt.setString(1, username); // For ChatClears (My ID)
-            pstmt.setString(2, username); // For ChatClears (Case check)
-            pstmt.setString(3, username); // Where Sender = Me
-            pstmt.setString(4, username); // Where Recip = Me
-            pstmt.setString(5, username); // For DeletionLogs
+            pstmt.setString(1, username);
+            pstmt.setString(2, username);
+            pstmt.setString(3, username);
+            pstmt.setString(4, username);
+            pstmt.setString(5, username);
 
             ResultSet rs = pstmt.executeQuery();
             while (rs.next()) {
@@ -393,5 +278,99 @@ public class DatabaseManager {
             }
         } catch (SQLException e) { e.printStackTrace(); }
         return history;
+    }
+
+    // --- FIX END ---
+
+    private static String generateSalt() {
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+        return Base64.getEncoder().encodeToString(salt);
+    }
+    private static String hashPassword(String password, String salt) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            md.update(Base64.getDecoder().decode(salt));
+            return Base64.getEncoder().encodeToString(md.digest(password.getBytes()));
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+
+    // 1. UPDATED: Returns the ID of the new AI message
+    public static long saveAIMessage(String username, String content, boolean isUserSent) {
+        long generatedId = -1;
+        String sql = "INSERT INTO ai_chat_logs (user_id, sender_type, content) " +
+                "VALUES ((SELECT id FROM users WHERE username=?), ?, ?)";
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            pstmt.setString(1, username);
+            pstmt.setString(2, isUserSent ? "USER" : "AI");
+            pstmt.setString(3, content);
+
+            int affected = pstmt.executeUpdate();
+            if (affected > 0) {
+                try (ResultSet rs = pstmt.getGeneratedKeys()) {
+                    if (rs.next()) generatedId = rs.getLong(1);
+                }
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+        return generatedId;
+    }
+
+    // 2. UPDATED: Includes the ID in the history packet
+    public static List<String> getAIHistory(String username) {
+        List<String> history = new ArrayList<>();
+        String sql = "SELECT id, sender_type, content, sent_at FROM ai_chat_logs " +
+                "WHERE user_id = (SELECT id FROM users WHERE username=?) " +
+                "ORDER BY sent_at ASC";
+
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, username);
+            ResultSet rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                long id = rs.getLong("id"); // <--- GET ID
+                String type = rs.getString("sender_type");
+                String content = rs.getString("content");
+                String time = rs.getTimestamp("sent_at").toLocalDateTime()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
+
+                String senderDisplay = type.equals("USER") ? username : "Vellum AI";
+                // Format: AI_HISTORY | ID | SENDER | TIME | CONTENT
+                history.add("AI_HISTORY|" + id + "|" + senderDisplay + "|" + time + "|" + content);
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+        return history;
+    }
+
+    // 3. UPDATED: Checks AI table if Human delete fails
+    public static String deleteMessageForEveryone(String username, long messageId) {
+        // TRY 1: Delete from HUMAN Messages
+        String checkSql = "SELECT u.username, m.sent_at FROM messages m JOIN users u ON m.sender_id = u.id WHERE m.id = ?";
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(checkSql)) {
+            pstmt.setLong(1, messageId);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                if (!rs.getString("username").equalsIgnoreCase(username)) return "You can only delete your own messages.";
+                // Perform Soft Delete
+                try (PreparedStatement update = conn.prepareStatement("UPDATE messages SET is_revoked = TRUE WHERE id = ?")) {
+                    update.setLong(1, messageId);
+                    update.executeUpdate();
+                    return "SUCCESS";
+                }
+            }
+        } catch (SQLException e) { return "DB Error"; }
+
+        // TRY 2: Delete from AI Messages (If Try 1 failed)
+        String aiSql = "DELETE FROM ai_chat_logs WHERE id = ? AND user_id = (SELECT id FROM users WHERE username=?)";
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(aiSql)) {
+            pstmt.setLong(1, messageId);
+            pstmt.setString(2, username);
+            int rows = pstmt.executeUpdate();
+            if (rows > 0) return "SUCCESS";
+        } catch (SQLException e) { return "DB Error"; }
+
+        return "Message not found.";
     }
 }
