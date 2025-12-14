@@ -63,7 +63,7 @@ public class ClientHandler extends Thread {
                                 // --- THE DELAY FIX ---
                                 // Wait 500ms to give Client time to load the Chat Window
                                 try {
-                                    Thread.sleep(500);
+                                    Thread.sleep(1000);
                                 } catch (InterruptedException e) {
                                 }
 
