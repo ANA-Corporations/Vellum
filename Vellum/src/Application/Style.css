@@ -73,6 +73,7 @@
 .msg-field{
     -fx-background-radius: 50px;
     -fx-border-radius: 50px;
+    -fx-text-fill: #3B3B3B;
 }
 
 .split-pane{
@@ -203,7 +204,7 @@
 .list-cell:filled:selected {
     -fx-background-color: #424242; /* Darker grey to show depth */
     -fx-background-radius: 10px;
-    -fx-border-color: #80CBC4;     /* Left side par ek patli line (Accent Color) */
+    -fx-border-color: #DBDBDB;     /* Left side par ek patli line (Accent Color) */
     -fx-border-width: 0 0 0 4;     /* Sirf left side border */
     -fx-border-radius: 2px;
 }
@@ -323,7 +324,7 @@
 /* Inputs - Bilkul uss text bar ki tarah rounded aur clean */
 .textField-input {
     -fx-background-color: #969696;
-    -fx-text-fill: white;
+    -fx-text-fill: #242424;
     -fx-prompt-text-fill: #3B3B3B;
     -fx-background-radius: 25px; /* Pill shape */
     -fx-border-color: transparent;

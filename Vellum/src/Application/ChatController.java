@@ -8,8 +8,7 @@ import javafx.scene.control.*;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
@@ -24,12 +23,14 @@ import javafx.animation.Animation;
 import javafx.animation.RotateTransition;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
-import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ContextMenu;
-import javafx.scene.layout.Priority;
+
+import javafx.geometry.Insets;
+import javafx.scene.layout.StackPane;
+import javafx.scene.effect.DropShadow;
 
 public class ChatController {
 
@@ -49,6 +50,13 @@ public class ChatController {
 
     //variable for chatLabel
     @FXML private Label chatLabel;
+
+    //variable for left anchor pane
+    @FXML private AnchorPane sideBar;
+
+    //variable for right anchor pane
+    @FXML private AnchorPane chatArea;
+
     private static final int CHAT_PORT = 19239;
     private static final int FILE_PORT = 5000;
     private Client client;
@@ -592,33 +600,79 @@ public class ChatController {
             }
         });
 
-        // 3. Message Bubble Cell Factory (With 3-Dots)
+        // Loc: ChatController.java inside setupListViews()
+
         messageList.setCellFactory(list -> new ListCell<MessageModel>() {
             @Override
             protected void updateItem(MessageModel msg, boolean empty) {
                 super.updateItem(msg, empty);
 
                 if (empty || msg == null) {
-                    setGraphic(null); setStyle("-fx-background-color: transparent;");
+                    setGraphic(null);
+                    setStyle("-fx-background-color: transparent;");
                 } else {
-                    VBox bubble = new VBox(3);
-                    bubble.setMaxWidth(350);
+                    // --- 1. SETUP CONTENT (Text, Time, Name) ---
+                    VBox contentBox = new VBox(3);
+                    contentBox.setMaxWidth(350);
+
                     Text text = new Text(msg.content);
                     text.setFill(Color.WHITE);
+                    text.setStyle("-fx-font-size: 15px;");
+                    text.setWrappingWidth(330);
                     TextFlow textFlow = new TextFlow(text);
+
+                    // REQUIREMENT 6: Text indentation (Name se thora agay)
+                    VBox.setMargin(textFlow, new Insets(0, 0, 0, 12));
+
                     Label timeLbl = new Label(msg.time);
                     timeLbl.setStyle("-fx-font-size: 9px; -fx-text-fill: #b9bbbe;");
                     timeLbl.setAlignment(Pos.BOTTOM_RIGHT);
                     timeLbl.setMaxWidth(Double.MAX_VALUE);
 
-                    // --- 3 DOTS MENU ---
-                    MenuButton optionsBtn = new MenuButton("⋮");
-                    optionsBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 22px; -fx-font-weight: bolder; -fx-cursor: hand;");
-                    optionsBtn.getStyleClass().add("msg-menu");
+                    // --- 2. SETUP BORDER LAYER (Backside) ---
+                    Region borderLayer = new Region();
 
-                    // B. Load the CSS file (Replace 'style.css' with your correct path if needed)
-                    // Note: This usually goes where you set up your Scene/Stage
-                    optionsBtn.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
+                    // REQUIREMENT 1: User Color
+                    String userColor;
+                    if (msg.isSelf) {
+                        userColor = "#DBDBDB"; // <--- YAHAN APNA COLOR LIKH (Hex Code)
+                    } else {
+                        userColor = getUserColor(msg.sender);
+                    }
+
+                    // REQUIREMENT 5: Gradient Fade Logic
+                    String gradientStyle;
+                    if (msg.isSelf) {
+                        // Right side solid -> Left side transparent
+                        gradientStyle = "linear-gradient(to left, " + userColor + " 30%, transparent 100%)";
+                    } else {
+                        // Left side solid -> Right side transparent
+                        gradientStyle = "linear-gradient(to right, " + userColor + " 30%, transparent 100%)";
+                    }
+
+                    // REQUIREMENT 4: Border width 1.5px (Thinner)
+                    borderLayer.setStyle(
+                            "-fx-border-color: " + gradientStyle + " transparent " + gradientStyle + " transparent;" +
+                                    "-fx-border-width: 1.5px 0px 1.5px 0px;" +
+                                    "-fx-background-color: transparent;"
+                    );
+
+                    // REQUIREMENT 3: Glow sirf border par
+                    DropShadow glow = new DropShadow();
+                    glow.setColor(Color.web(userColor));
+                    glow.setRadius(10);
+                    glow.setSpread(0.4);
+                    borderLayer.setEffect(glow);
+
+                    // --- 3. ASSEMBLE LAYERS (StackPane Trick) ---
+                    StackPane stack = new StackPane();
+                    // Border peechay, Content agay
+                    stack.getChildren().addAll(borderLayer, contentBox);
+
+                    // Menu Button
+                    MenuButton optionsBtn = new MenuButton("⋮");
+                    optionsBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 18px; -fx-cursor: hand;");
+                    optionsBtn.getStyleClass().add("msg-menu");
 
                     MenuItem copyItem = new MenuItem("Copy");
                     copyItem.setOnAction(e -> {
@@ -626,39 +680,44 @@ public class ChatController {
                         content.putString(msg.content);
                         javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
                     });
-
-                    // 2. Create Single "Delete" Option
-                    // This triggers the dialog where the user chooses "For Me" or "For Everyone"
                     MenuItem deleteItem = new MenuItem("Delete");
-                    deleteItem.setStyle("-fx-text-fill: red;"); // Optional: Make it red to indicate destructive action
+                    deleteItem.setStyle("-fx-text-fill: red;");
                     deleteItem.setOnAction(e -> showDeleteDialog(msg));
-
-                    // 3. Add items to the menu
                     optionsBtn.getItems().addAll(copyItem, deleteItem);
 
-                    // 4. (The rest of your row setup follows below...)
-                    HBox row = new HBox(5);
+                    // --- 4. FINAL ALIGNMENT ---
+                    HBox row = new HBox(10);
+                    // REQUIREMENT 2: Extra Spacing (+5 padding)
+                    row.setPadding(new Insets(5, 0, 5, 0));
+
                     if (msg.isSelf) {
                         row.setAlignment(Pos.CENTER_RIGHT);
-                        bubble.setStyle("-fx-background-color: #005c4b; -fx-background-radius: 10px 10px 0px 10px; -fx-padding: 8px;");
-                        bubble.getChildren().addAll(textFlow, timeLbl);
-                        row.getChildren().addAll(optionsBtn, bubble);
+                        // Padding inside bubble
+                        contentBox.setPadding(new Insets(5, 20, 5, 20));
+                        contentBox.getChildren().addAll(textFlow, timeLbl);
+                        row.getChildren().addAll(optionsBtn, stack);
+
                     } else if (msg.sender.equals("System")) {
                         row.setAlignment(Pos.CENTER);
-                        bubble.setStyle("-fx-background-color: transparent; -fx-padding: 2px;");
+                        borderLayer.setVisible(false); // No border for system
                         text.setFill(Color.web("#95a5a6"));
                         text.setStyle("-fx-font-size: 11px; -fx-font-style: italic;");
-                        bubble.getChildren().add(textFlow);
-                        row.getChildren().add(bubble);
+                        contentBox.getChildren().add(textFlow);
+                        row.getChildren().add(contentBox);
+
                     } else {
                         row.setAlignment(Pos.CENTER_LEFT);
-                        bubble.setStyle("-fx-background-color: #202c33; -fx-background-radius: 10px 10px 10px 0px; -fx-padding: 8px;");
+
                         Label nameLbl = new Label(msg.sender);
-                        nameLbl.setStyle("-fx-text-fill: " + getUserColor(msg.sender) + "; -fx-font-weight: bold; -fx-font-size: 10px;");
-                        bubble.getChildren().addAll(nameLbl, textFlow, timeLbl);
-                        row.getChildren().addAll(bubble, optionsBtn);
+                        nameLbl.setStyle("-fx-text-fill: " + userColor + "; -fx-font-weight: bold; -fx-font-size: 11px;");
+
+                        contentBox.setPadding(new Insets(5, 20, 5, 20));
+                        contentBox.getChildren().addAll(nameLbl, textFlow, timeLbl);
+                        row.getChildren().addAll(stack, optionsBtn);
                     }
-                    setGraphic(row); setStyle("-fx-background-color: transparent;");
+
+                    setGraphic(row);
+                    setStyle("-fx-background-color: transparent;");
                 }
             }
         });
@@ -773,6 +832,13 @@ public class ChatController {
         if (isAiMode) {
             // TOGGLE OFF: Go back to Global
             isAiMode = false;
+            if (!mainSplitPane.getItems().contains(sideBar)) {
+                mainSplitPane.getItems().add(0, sideBar);
+                mainSplitPane.setDividerPositions(0.35);
+                chatArea.setStyle("-fx-background-radius: 0;");
+                chatBarWrapper.setStyle("-fx-background-radius: 0;");
+
+            }
             usersList.getSelectionModel().select("Global");
             // The listener on usersList will handle switching the view back to Global chat
         } else {
@@ -788,7 +854,14 @@ public class ChatController {
 
             if (mainSplitPane != null) {
                 Platform.runLater(() -> {
-                    mainSplitPane.setDividerPositions(0.0);
+                    if (mainSplitPane.getItems().contains(sideBar)) {
+                        mainSplitPane.getItems().remove(sideBar);
+                        // Right side ko Gol (Round) kar do
+                        chatArea.setStyle("-fx-background-radius: 25 0 0 0;");
+                        chatBarWrapper.setStyle("-fx-background-radius: 25 0 0 0;");
+
+
+                    }
                 });
             }
 
@@ -828,7 +901,12 @@ public class ChatController {
 
         // 3. Side Panel Ghaib (Divider 0 par)
         if (mainSplitPane != null) {
-            mainSplitPane.setDividerPositions(0.0);
+            if (mainSplitPane.getItems().contains(sideBar)) {
+                mainSplitPane.getItems().remove(sideBar);
+                chatArea.setStyle("-fx-background-radius: 25 0 0 0;");
+                chatBarWrapper.setStyle("-fx-background-radius: 25 0 0 0;");
+
+            }
         }
         scrollToBottom();
 
@@ -843,7 +921,13 @@ public class ChatController {
         // 2. Side Panel ko WAPIS dikhao (35% width par)
         // 0.0 = Hidden, 0.35 = Visible (Standard size)
         if (mainSplitPane != null) {
-            mainSplitPane.setDividerPositions(0.35);
+            if (!mainSplitPane.getItems().contains(sideBar)) {
+                mainSplitPane.getItems().add(0, sideBar);
+                // Wapis Chowkor (Square) kar do
+                chatArea.setStyle("-fx-background-radius: 0;");
+                chatBarWrapper.setStyle("-fx-background-radius: 0;");
+                mainSplitPane.setDividerPositions(0.35);
+            }
         }
         usersList.getSelectionModel().clearSelection();
 

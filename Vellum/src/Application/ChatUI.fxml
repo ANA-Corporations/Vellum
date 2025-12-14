@@ -84,7 +84,7 @@
                 </VBox>
                 <Region prefHeight="100.0" prefWidth="200.0" />
 
-                <Button fx:id="leaveButton" onAction="#handleConnectionToggle" mnemonicParsing="false" prefHeight="30.0" prefWidth="60.0" styleClass="disconnect-btn" text="Disconnect" >
+                <Button fx:id="leaveButton" mnemonicParsing="false" onAction="#handleConnectionToggle" prefHeight="30.0" prefWidth="60.0" styleClass="disconnect-btn" text="Disconnect">
                     <font>
                         <Font size="9.0" />
                     </font>
@@ -100,11 +100,11 @@
                 <SplitPane fx:id="mainSplitPane" dividerPositions="0.34929757343550455" style="-fx-background-color: #808080;" styleClass="split-wrapper" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                     <items>
 
-                        <AnchorPane maxWidth="300" minWidth="0.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
+                        <AnchorPane fx:id="sideBar" maxWidth="300" minWidth="0.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
                             <children>
-                                <HBox alignment="CENTER" style="-fx-background-color: transparent;" styleClass="Left-HBox" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                <HBox alignment="CENTER" minHeight="-Infinity" prefHeight="80.0" style="-fx-background-color: transparent;" styleClass="Left-HBox" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                                     <children>
-                                        <Label  text="Private Chat" textAlignment="CENTER" textFill="WHITE">
+                                        <Label text="Private Chat" textAlignment="CENTER" textFill="WHITE">
                                             <font>
                                                 <Font name="Monospaced Regular" size="20.0" />
                                             </font></Label>
@@ -114,7 +114,7 @@
                             </children>
                         </AnchorPane>
 
-                        <AnchorPane style="-fx-background-color: #696969;">
+                        <AnchorPane fx:id="chatArea" style="-fx-background-color: #696969;">
                             <children>
 
                                 <HBox fx:id="chatBarWrapper" alignment="CENTER_LEFT" minWidth="200.0" prefHeight="80.0" prefWidth="472.0" spacing="20.0" style="-fx-background-color: #525252;" styleClass="chat-top" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
