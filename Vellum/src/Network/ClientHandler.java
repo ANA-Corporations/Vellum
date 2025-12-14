@@ -441,7 +441,7 @@ public class ClientHandler extends Thread {
         try {
             this.fileOutput.writeUTF(senderName + "|" + fileName);
             this.fileOutput.writeLong(file.length());
-            FileHandler.sendFile(file, this.fileOutput);
+            FileHandler.sendFile(file, this.fileOutput,null);
             this.fileOutput.flush();
         } catch (IOException e) {
             System.err.println("Error sending file to client: " + e.getMessage());

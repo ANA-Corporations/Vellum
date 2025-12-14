@@ -3,15 +3,25 @@ import java.util.function.BiConsumer;
 
 public class FileHandler {
 
-    public static void sendFile(File file, DataOutputStream out) throws IOException {
-        FileInputStream fileIn = new FileInputStream(file);
-        byte[] buffer = new byte[4096];
-        int bytesRead;
-        while ((bytesRead = fileIn.read(buffer)) != -1) {
-            out.write(buffer, 0, bytesRead);
+    // ✅ NAYA sendFile METHOD (3 ARGUMENTS KE SAATH)
+    public static void sendFile(File file, DataOutputStream output, BiConsumer<Long, Long> progressMonitor) throws IOException {
+        try (FileInputStream fis = new FileInputStream(file)) {
+            long totalSent = 0;
+            long fileSize = file.length();
+            byte[] buffer = new byte[4196];
+            int bytesRead;
+
+            while ((bytesRead = fis.read(buffer)) > 0) {
+                output.write(buffer, 0, bytesRead);
+                output.flush();
+                totalSent += bytesRead;
+
+                // PROGRESS MONITOR CALL
+                if (progressMonitor != null) {
+                    progressMonitor.accept(totalSent, fileSize);
+                }
+            }
         }
-        fileIn.close();
-        out.flush();
     }
 
     // UPDATED: Now accepts a Callback (readBytes, totalBytes)

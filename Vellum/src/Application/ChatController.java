@@ -38,19 +38,19 @@ public class ChatController {
     @FXML private ListView<String> usersList;
     @FXML private Button sendButton;
     @FXML private Button fileButton;
+    private Label downloadPercentageLabel;
     @FXML private HBox chatBarWrapper;
     @FXML Button leaveButton ;
-    @FXML Button reconnectButton ;
+    // ✅ 1. DECLARATION CHECK KAREIN:
+    private Node originalFileButtonGraphic;
 
     //variable for split pane
     @FXML private SplitPane mainSplitPane;
 
     //variable for chatLabel
     @FXML private Label chatLabel;
-
-    private ProgressBar fileProgressBar;
-    private Label progressLabel;
-
+    private static final int CHAT_PORT = 19239;
+    private static final int FILE_PORT = 5000;
     private Client client;
     private String myUsername;
     private boolean isLoggedIn = false;
@@ -67,19 +67,11 @@ public class ChatController {
     public void initialize() {
 
         // 1. SETUP UI (Progress Bar - Hidden by default)
-        fileProgressBar = new ProgressBar(0);
-        fileProgressBar.setMaxWidth(Double.MAX_VALUE);
-        fileProgressBar.setPrefHeight(10);
-        fileProgressBar.setVisible(false);
-        fileProgressBar.setManaged(false);
 
-        progressLabel = new Label("");
-        progressLabel.setStyle("-fx-text-fill: #b9bbbe; -fx-font-size: 10px;");
-        progressLabel.setVisible(false);
-        progressLabel.setManaged(false);
-
-        chatBarWrapper.getChildren().add(0, progressLabel);
-        chatBarWrapper.getChildren().add(1, fileProgressBar);
+        // ✅ NAYA: Download Percentage Label Setup (Hidden by default)
+        downloadPercentageLabel = new Label("0%");
+        downloadPercentageLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #2ECC71; -fx-font-weight: bold;");
+        downloadPercentageLabel.setVisible(false);
 
         // 2. INIT CHAT MAPS
         chatHistory.put("Global", FXCollections.observableArrayList());
@@ -111,7 +103,15 @@ public class ChatController {
         // if (mainSplitPane != null) {
         //   mainSplitPane.setDividerPositions(0.35); // 35% List, 65% Chat
         //}
-        Platform.runLater(this::switchToGlobal);
+        Platform.runLater(() -> {
+            switchToGlobal();
+
+            // ✅ FIX 1: Jab sab load ho jaye, tab original graphic save karein
+            // Yeh line sirf isliye zaroori hai agar aapka fileButton FXML mein graphic rakhta hai.
+            if (fileButton != null && originalFileButtonGraphic == null) {
+                originalFileButtonGraphic = fileButton.getGraphic();
+            }
+        });
     }
 
     /**
@@ -184,6 +184,7 @@ public class ChatController {
             // Case C: Everything is ready? Attach immediately.
             attachHandler.run();
         }
+
     }
 
     // --- MESSAGE HANDLER ---
@@ -408,17 +409,44 @@ public class ChatController {
 
     private void updateProgress(String fileName, double percent) {
         if (percent <= 0.0 || percent >= 1.0) {
-            fileProgressBar.setVisible(false);
-            fileProgressBar.setManaged(false);
-            progressLabel.setVisible(false);
-            progressLabel.setManaged(false);
+            // --- 1. DOWNLOAD COMPLETE HONE PAR ---
+
+            // Agar fileButton abhi bhi custom spinner dikha raha hai to usay original graphic se restore kar den.
+            // Kyunki hum nahi jante original graphic kya tha, hum simply button ko 'default' kar denge
+            // Taake agli file transfer shuru ho sake
+            if (originalFileButtonGraphic != null) {
+                fileButton.setGraphic(originalFileButtonGraphic);
+            } else {
+                fileButton.setGraphic(null);
+            }
+
+            fileButton.setText(""); // Ye line shayad jaruri nahi, depends on your CSS
+            fileButton.setDisable(false);
+            fileButton.setStyle(null); // Clear any custom style
+            fileButton.getStyleClass().setAll("button","file-btn"); // Restore original style class
+
+            // Percentage label chupao
+            downloadPercentageLabel.setVisible(false);
         } else {
-            fileProgressBar.setVisible(true);
-            fileProgressBar.setManaged(true);
-            progressLabel.setVisible(true);
-            progressLabel.setManaged(true);
-            progressLabel.setText("Downloading " + fileName + " (" + (int)(percent * 100) + "%)");
-            fileProgressBar.setProgress(percent);
+            // --- 2. DOWNLOAD CHALU HAI ---
+
+            // Check karein kya button already spinner mein convert ho chuka hai?
+            if (fileButton.getGraphic() == null || fileButton.getGraphic() != downloadPercentageLabel.getParent()) {
+
+                // Agar nahi hua, to use custom spinner mein badal do
+                StackPane customSpinner = createCustomSpinner(); // Spinner Banao
+                customSpinner.getChildren().add(downloadPercentageLabel); // Percentage label add karo
+                StackPane.setAlignment(downloadPercentageLabel, Pos.CENTER);
+                fileButton.setGraphic(customSpinner);
+                fileButton.setText("");
+                fileButton.setDisable(true);
+                fileButton.setStyle("-fx-background-color: transparent;-fx-border-color: transparent;");
+                fileButton.getStyleClass().setAll();
+            }
+            // Percentage label update karo
+            int percentage = (int)(percent * 100);
+            downloadPercentageLabel.setText(percentage + "%");
+            downloadPercentageLabel.setVisible(true);
         }
     }
 
@@ -485,19 +513,19 @@ public class ChatController {
         if (selectedFile != null) {
             String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
 
-            // 1. Save Original State
-            Node originalGraphic = fileButton.getGraphic();
-            String originalText = fileButton.getText();
-            String originalStyle = fileButton.getStyle();
-
-            // 2. USE THE CUSTOM SPINNER
-            StackPane customSpinner = createCustomSpinner();
-
-            // 3. Apply to Button
-            fileButton.setGraphic(customSpinner);
-            fileButton.setText("");
-            fileButton.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;");
-            fileButton.setDisable(true);
+//            // 1. Save Original State
+//            Node originalGraphic = fileButton.getGraphic();
+//            String originalText = fileButton.getText();
+//            String originalStyle = fileButton.getStyle();
+//
+//            // 2. USE THE CUSTOM SPINNER
+//            StackPane customSpinner = createCustomSpinner();
+//
+//            // 3. Apply to Button
+//            fileButton.setGraphic(customSpinner);
+//            fileButton.setText("");
+//            fileButton.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;");
+//            fileButton.setDisable(true);
 
             // 4. Start Upload
             new Thread(() -> {
@@ -506,14 +534,6 @@ public class ChatController {
                     Platform.runLater(() -> addSystemMessage("File sent to " + currentChat));
                 } catch (Exception e) {
                     Platform.runLater(() -> addSystemMessage("Error sending file: " + e.getMessage()));
-                } finally {
-                    Platform.runLater(() -> {
-                        // 5. Restore Original State
-                        fileButton.setGraphic(originalGraphic);
-                        fileButton.setText(originalText);
-                        fileButton.setStyle(originalStyle);
-                        fileButton.setDisable(false);
-                    });
                 }
             }).start();
         }
@@ -531,11 +551,17 @@ public class ChatController {
             chatHistory.put(chatKey, FXCollections.observableArrayList());
         }
         chatHistory.get(chatKey).add(msg);
-
+        // 1. Check karein ke kya hum wahi chat dekh rahe hain?
+        String viewing = getCurrentChatName(); // Ye helper method use karein
         // Only scroll if we are currently looking at this chat
-        String viewing = cleanUserName(usersList.getSelectionModel().getSelectedItem());
+
         if (chatKey.equalsIgnoreCase(viewing)) {
-            messageList.scrollTo(messageList.getItems().size() - 1);
+            // 2. Scrolling hamesha Platform.runLater mein karein
+            // taake list mein item add hone aur render hone ka waqt mil jaye.
+            Platform.runLater(() -> {
+                // messageList.getItems().size() - 1 = last index
+                messageList.scrollTo(messageList.getItems().size() - 1);
+            });
         }
     }
 
@@ -656,57 +682,73 @@ public class ChatController {
 
             // UI Change -> GREEN
             updateButtonState(false);
-            addSystemMessage("Disconnected from server.");
 
         } else {
-            // --- LOGIC: RECONNECT ---
-
-            // 1. CRITICAL FIX: CLEAR OLD DATA TO PREVENT DUPLICATES
+            // 1. Reset UI State
             chatHistory.clear();
             aiHistory.clear();
             chatHistory.put("Global", FXCollections.observableArrayList());
-
             usersList.getItems().clear();
-            usersList.getItems().add("Global");
             usersList.getItems().add(myUsername + " (You)");
+            switchToGlobal();
+            // 2. Start Scanning UI Feedback
+            addSystemMessage("Scanning for Vellum Server...");
+            updateButtonState(false); // Button ko 'Reconnect' par rakho
+            // 3. Use NetworkDiscoveryManager (Runs in its own background thread)
+            // 3. Use NetworkDiscoveryManager (Runs in its own background thread)
+            NetworkDiscoveryManager.findServer(new NetworkDiscoveryManager.DiscoveryListener() {
 
-            // Reset the view to Global
-            messageList.setItems(chatHistory.get("Global"));
+                // Jab server mil jaye
+                @Override
+                public void onServerFound(String ipAddress) {
+                    // Ye code Network Discovery Thread par chalta hai
+                    try {
+                        // Naya Client banao
+                        Client newClient = new Client(
+                                msg -> Platform.runLater(() -> handleIncomingMessage(msg)),
+                                (f, p) -> Platform.runLater(() -> updateProgress(f, p))
+                        );
 
-            new Thread(() -> {
-                try {
-                    Platform.runLater(() -> addSystemMessage("Connecting..."));
+                        // Connect using the found IP
+                        newClient.connect(ipAddress, CHAT_PORT, FILE_PORT);
+                        client = newClient; // Global client ko update karo
 
-                    // Naya Client banao
-                    Client newClient = new Client(null, null);
-                    newClient.setMessageListener(msg -> Platform.runLater(() -> handleIncomingMessage(msg)));
-                    newClient.setProgressListener((f, p) -> Platform.runLater(() -> updateProgress(f, p)));
+                        // Auth
+                        client.sendMessage("AUTH|LOGIN|" + myUsername + "|" + myPassword);
 
-                    // Connect
-                    newClient.connect("127.0.0.1", 19239, 5000);
-                    this.client = newClient;
+                        // 4. UI Update (SUCCESS) - Wapis Platform Thread par
+                        Platform.runLater(() -> {
+                            isLoggedIn = true;
+                            updateButtonState(true); // Button ko 'Disconnect' karo
+                            addSystemMessage("Connected to server (" + ipAddress + ")!");
 
-                    // Auth
-                    client.sendMessage("AUTH|LOGIN|" + myUsername + "|" + myPassword);
+                            // List update
+                            try {
+                                client.sendMessage("/list");
+                            } catch (Exception ex) { }
+                            // ✅ SCROLL FIX FOR RECONNECT:
+                            // Doosra Platform.runLater() use karein taake messages add hone ka waqt mil jaye
+                            Platform.runLater(() -> {
+                                int lastIndex = messageList.getItems().size() - 1;
+                                if (lastIndex >= 0) {
+                                    messageList.scrollTo(lastIndex);
+                                }
+                            });
+                        });
 
-                    // UI Update
-                    Platform.runLater(() -> {
-                        isLoggedIn = true;
-                        // UI Change -> RED
-                        updateButtonState(true);
-                        addSystemMessage("Connected!");
-
-                        // List update
-                        try {
-                            Thread.sleep(500);
-                            client.sendMessage("/list");
-                        } catch (Exception ex) {}
-                    });
-
-                } catch (Exception e) {
-                    Platform.runLater(() -> addSystemMessage("Connection failed."));
+                    } catch (IOException e) {
+                        // Connection failed after finding IP
+                        Platform.runLater(() -> addSystemMessage("Connection failed to " + ipAddress + "."));
+                    }
                 }
-            }).start();
+
+                // Jab scan fail ho jaye (e.g., timeout)
+                @Override
+                public void onScanFailed(String reason) {
+                    // Scan failed (e.g., timed out)
+                    Platform.runLater(() -> addSystemMessage("Reconnect failed: " + reason));
+                }
+            });
         }
     }
 
@@ -880,22 +922,22 @@ public class ChatController {
     private StackPane createCustomSpinner() {
         // 1. Create a partial circle (Arc)
         Arc arc = new Arc();
-        arc.setRadiusX(15); // Width
-        arc.setRadiusY(15); // Height
+        arc.setRadiusX(20); // Width
+        arc.setRadiusY(20); // Height
         arc.setStartAngle(0);
         arc.setLength(270); // 270 degrees (leaves a gap so you see it spinning)
         arc.setType(ArcType.OPEN);
         arc.setFill(null); // No inside color
 
         // 2. Make it BRIGHT NEON
-        arc.setStroke(Color.web("#ffffff")); // Neon Green (Change to #00FFFF for Cyan)
-        arc.setStrokeWidth(4); // Thicker line for better visibility
+        arc.setStroke(Color.web("#3B3B3B")); // Neon Green (Change to #00FFFF for Cyan)
+        arc.setStrokeWidth(5); // Thicker line for better visibility
 
         // 3. Add a Glow Effect (Key for brightness)
         DropShadow glow = new DropShadow();
-        glow.setColor(Color.web("#ffffff")); // Same neon color
+        glow.setColor(Color.web("#3B3B3B")); // Same neon color
         glow.setRadius(20);
-        glow.setSpread(0.6); // Makes the glow intense
+        glow.setSpread(0.1); // Makes the glow intense
         arc.setEffect(glow);
 
         // 4. Create the Animation
@@ -905,8 +947,15 @@ public class ChatController {
         rotate.setInterpolator(javafx.animation.Interpolator.LINEAR);
         rotate.play();
 
-        // 5. Wrap in a Pane and return
-        return new StackPane(arc);
+        // 5. Wrap in a Pane and return (Sirf ARC ko wrap karein)
+        // ✅ Note: Humne yahan StackPane(arc) return kiya hai. Percentage label bahar se add hoga.
+
+        StackPane spinnerContainer = new StackPane(arc);
+
+        // Button ke beech mein aane ke liye size set karein
+
+        spinnerContainer.setPrefSize(50, 50);
+        return spinnerContainer;
     }
     //new
     @FXML
@@ -1111,8 +1160,8 @@ public class ChatController {
         // Index 1 = ProgressBar
         // Index 2 = Asli Logo (ImageView)
 
-        if (chatBarWrapper.getChildren().size() > 2) {
-            chatBarWrapper.getChildren().set(2, newIcon);
+        if (chatBarWrapper.getChildren().size() > 0) {
+            chatBarWrapper.getChildren().set(0, newIcon);
         }
     }
 
@@ -1122,5 +1171,18 @@ public class ChatController {
                 messageList.scrollTo(messageList.getItems().size() - 1);
             }
         });
+    }
+
+    // --- HELPER TO GET CURRENT TARGET ---
+    private String getCurrentChatName() {
+        if (isAiMode) return "Vellum AI";
+        if (isGlobalMode) return "Global";
+
+        // Agar private mode mein hain to selected user ka naam return karo.
+        String selected = usersList.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            return cleanUserName(selected);
+        }
+        return null; // Koi bhi chat active nahi hai
     }
 }

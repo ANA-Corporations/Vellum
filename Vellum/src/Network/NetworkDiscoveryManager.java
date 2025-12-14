@@ -84,7 +84,7 @@ public class NetworkDiscoveryManager {
                 byte[] sendData = REQUEST_MSG.getBytes("UTF-8");
                 DatagramPacket sendPacket = new DatagramPacket(
                         //255.255.255.255
-                        sendData, sendData.length, InetAddress.getByName("255.255.255.255"), DISCOVERY_PORT
+                        sendData, sendData.length, InetAddress.getByName("127.0.0.1"), DISCOVERY_PORT
                 );
                 socket.send(sendPacket);
                 System.out.println("📡 Broadcast sent, waiting for reply...");
