@@ -588,7 +588,7 @@ public class ChatController {
                     // --- 3 DOTS MENU ---
                     MenuButton optionsBtn = new MenuButton("⋮");
                     optionsBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 22px; -fx-font-weight: bolder; -fx-cursor: hand;");
-                    optionsBtn.getStyleClass().add("no-arrow-button");
+                    optionsBtn.getStyleClass().add("msg-menu");
 
                     // B. Load the CSS file (Replace 'style.css' with your correct path if needed)
                     // Note: This usually goes where you set up your Scene/Stage
@@ -683,7 +683,7 @@ public class ChatController {
                     newClient.setProgressListener((f, p) -> Platform.runLater(() -> updateProgress(f, p)));
 
                     // Connect
-                    newClient.connect("192.168.1.29", 19239, 5000);
+                    newClient.connect("127.0.0.1", 19239, 5000);
                     this.client = newClient;
 
                     // Auth
@@ -710,7 +710,7 @@ public class ChatController {
         }
     }
 
-    //this is helper funtion for handleconnectiontogal
+    //this is helper method for handleConnectionToggle
     private void updateButtonState(boolean connected) {
         leaveButton.getStyleClass().clear(); // Purani classes saaf karo
 
@@ -720,7 +720,7 @@ public class ChatController {
             leaveButton.getStyleClass().add("disconnect-btn");
         } else {
             // GREEN STYLE
-            leaveButton.setText("Connect");
+            leaveButton.setText("Reconnect");
             leaveButton.getStyleClass().add("connect-btn");
         }
     }

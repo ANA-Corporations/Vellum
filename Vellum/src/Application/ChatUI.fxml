@@ -84,7 +84,7 @@
                 </VBox>
                 <Region prefHeight="100.0" prefWidth="200.0" />
 
-                <Button fx:id="leaveButton" contentDisplay="CENTER" mnemonicParsing="false" onAction="#handleConnectionToggle" prefHeight="30.0" prefWidth="60.0" styleClass="disconnect-btn" text="Disconnect" textAlignment="CENTER">
+                <Button fx:id="leaveButton" onAction="#handleConnectionToggle" mnemonicParsing="false" prefHeight="30.0" prefWidth="60.0" styleClass="disconnect-btn" text="Disconnect" >
                     <font>
                         <Font size="9.0" />
                     </font>
