@@ -24,10 +24,12 @@
 }
 
 .round-btn {
-    -fx-background-color: #202C33;
+   /*-fx-background-color: #202C33;*/
+   -fx-background-color: #DBDBDB;
     -fx-background-radius: 50%;
     -fx-border-radius: 50%;
-    -fx-border-color: #2A3942;
+    /*-fx-border-color: #2A3942;*/
+    -fx-border-color: #DBDBDB;
     -fx-border-width: 2;
     -fx-border: none;
 }
@@ -40,7 +42,7 @@
 }
 
 .round-btn ImageView {
-    -fx-opacity: 0.9;
+    -fx-opacity: 0.8;
 }
 
 .round-btn:hover ImageView {
@@ -106,17 +108,37 @@
     -fx-border-width :1px;
     -fx-border-color : #ff0000;
     -fx-background-color : transparent;
+    -fx-text-fill: #BD0000;
+    -fx-alignment: CENTER;
 }
 
 .disconnect-btn:hover {
-    -fx-background-color: #ff0000;
+    -fx-background-color: #BD0000;
     -fx-cursor: hand;
-    -fx-border-color : #ffffff;
+    -fx-border-color : #BD0000;
     -fx-text-fill : #ffffff;
     -fx-scale-x: 1.05;
     -fx-scale-y: 1.05;
 }
 
+.connect-btn{
+    -fx-background-radius : 10px;
+    -fx-border-radius : 10px;
+    -fx-border-width :1px;
+    -fx-border-color : #2ecc71;
+    -fx-background-color : transparent;
+    -fx-text-fill: #2ecc71;
+    -fx-alignment: CENTER;
+}
+
+.connect-btn:hover {
+    -fx-background-color: #2ecc71;
+    -fx-cursor: hand;
+    -fx-border-color : #2ecc71;
+    -fx-text-fill : #ffffff;
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
 .menu-btn{
     -fx-background-color: transparent;
     -fx-background-radius: 50%;
@@ -161,37 +183,37 @@
 }
 
 
+/* --- USER LIST STYLING --- */
 
-
-/* 2. DISCONNECTED STATE (Green Style) */
-.connect-btn {
-    -fx-background-color: #2ecc71;
-    -fx-text-fill: white;
-    -fx-border-color: white;
-    -fx-border-width: 1px;
-    -fx-cursor: hand;
-}
-
-/* Optional: Hover for Green button */
-.connect-btn:hover {
-    -fx-background-color: #27ae60;
-}
-
-/* User List Styling */
-.user-list {
+/* 1. Default Cell State */
+.list-cell {
     -fx-background-color: transparent;
-    -fx-control-inner-background: transparent;
-    -fx-background-insets: 0;
     -fx-padding: 5px;
+    -fx-border-color: transparent;
 }
 
-
-.user-list .list-cell:filled:hover {
-    -fx-background-color: rgba(255, 255, 255, 0.1);
+/* 2. Hover Effect (Jab mouse upar aye) */
+.list-cell:filled:hover {
+    -fx-background-color: #616161; /* Thoda sa light grey */
+    -fx-background-radius: 10px;    /* Round corners */
     -fx-cursor: hand;
 }
 
-//chat list wala code agar kaam karay to rakhna hai warna htana hai
+/* 3. Selected Effect (Jab click karein) */
+.list-cell:filled:selected {
+    -fx-background-color: #424242; /* Darker grey to show depth */
+    -fx-background-radius: 10px;
+    -fx-border-color: #80CBC4;     /* Left side par ek patli line (Accent Color) */
+    -fx-border-width: 0 0 0 4;     /* Sirf left side border */
+    -fx-border-radius: 2px;
+}
+
+/* 4. Text color fix inside list */
+.list-cell:filled:selected .label, .list-cell:filled:hover .label {
+    -fx-text-fill: white;
+}
+
+/*chat list wala code agar kaam karay to rakhna hai warna htana hai*/
 
 /* --- CHAT MESSAGE LIST --- */
 .chat-list {
@@ -258,6 +280,26 @@
     -fx-text-fill: red;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
+}
+
+/* 1. Create a custom class name */
+.msg-menu > .arrow-button {
+    /* 2. Remove the padding that reserves space for the arrow */
+    -fx-padding: 0;
+
+    /* 3. Make the arrow button invisible */
+    -fx-background-color: transparent;
+}
+
+.msg-menu > .arrow-button > .arrow {
+    /* 4. Remove the arrow shape itself */
+    -fx-padding: 0;
+    -fx-shape: null;
+}
+
+.msg-menu .label {
+    -fx-alignment: CENTER;
+    -fx-padding: 2 0 0 0;
 }
 
 
@@ -359,22 +401,3 @@
     -fx-translate-x: 1px;
 }
 
-/* 1. Create a custom class name */
-.no-arrow-button > .arrow-button {
-    /* 2. Remove the padding that reserves space for the arrow */
-    -fx-padding: 0;
-
-    /* 3. Make the arrow button invisible */
-    -fx-background-color: transparent;
-}
-
-.no-arrow-button > .arrow-button > .arrow {
-    /* 4. Remove the arrow shape itself */
-    -fx-padding: 0;
-    -fx-shape: null;
-}
-
-.no-arrow-button .label {
-    -fx-alignment: CENTER;
-    -fx-padding: 2 0 0 0;
-}

@@ -88,9 +88,13 @@ public class ChatController {
         messageList.setItems(chatHistory.get("Global"));
 
         setupListViews();
+        setupUserListRendering();
         setupInputHandlers();
 
-        Platform.runLater(this::switchToGlobal);
+        // App start hote hi Global Icon laga do
+        Platform.runLater(() -> {
+            switchToGlobal();
+        });
 
         // --- ADD THIS BLOCK HERE ---
         // Initially hide the button (just in case FXML didn't)
@@ -553,6 +557,7 @@ public class ChatController {
 
                 chatLabel.setText(newVal.replace(" (You)", ""));
 
+                updateHeaderIcon(cleanUserName(newVal));
 
                 String key = cleanUserName(newVal);
                 if (!chatHistory.containsKey(key)) chatHistory.put(key, FXCollections.observableArrayList());
@@ -737,6 +742,8 @@ public class ChatController {
             // 1. Visually deselect real users
             usersList.getSelectionModel().clearSelection();
 
+            updateHeaderIcon("Vellum AI");
+
             if (mainSplitPane != null) {
                 Platform.runLater(() -> {
                     mainSplitPane.setDividerPositions(0.0);
@@ -768,6 +775,9 @@ public class ChatController {
        // usersList.getSelectionModel().select("Global");
         usersList.getSelectionModel().clearSelection();
         chatLabel.setText("Global Chat");
+
+        updateHeaderIcon("Global");
+
         if (!chatHistory.containsKey("Global")) {
             chatHistory.put("Global", FXCollections.observableArrayList());
         }
@@ -778,6 +788,8 @@ public class ChatController {
         if (mainSplitPane != null) {
             mainSplitPane.setDividerPositions(0.0);
         }
+        scrollToBottom();
+
     }
 
     //code added for private button
@@ -797,27 +809,47 @@ public class ChatController {
         messageList.setItems(null);
         // Label change karo taake user ko pata chale ke kya karna hai
         chatLabel.setText("Select a User");
+        updateHeaderIcon("Private");
 
     }
 
 
 
     private String getUserColor(String username) {
-        // 1. A palette of bright/neon colors suitable for dark themes
+        // Vellum Dark Theme Palette (Designed for #525252 Background)
+        // Ye colors soft hain par dark background par saaf dikhte hain
         String[] colors = {
-                "#E74C3C", // Red
-                "#E67E22", // Orange
-                "#F1C40F", // Yellow
-                "#2ECC71", // Emerald Green
-                "#1ABC9C", // Teal
-                "#3498DB", // Blue
-                "#9B59B6", // Purple
-                "#FF7979", // Pink
-                "#BADC58"  // Lime
+                "#FF8A80", // Soft Red (A)
+                "#FF80AB", // Light Pink (B)
+                "#EA80FC", // Light Purple (C)
+                "#B388FF", // Soft Deep Purple (D)
+                "#8C9EFF", // Soft Indigo (E)
+                "#82B1FF", // Soft Blue (F)
+                "#80D8FF", // Light Blue (G)
+                "#84FFFF", // Cyan Accent (H)
+                "#A7FFEB", // Teal Accent (I)
+                "#B9F6CA", // Mint Green (J)
+                "#CCFF90", // Light Lime (K)
+                "#FFFF8D", // Soft Yellow (L)
+                "#FFE57F", // Soft Amber (M)
+                "#FFD180", // Soft Orange (N)
+                "#FF9E80", // Deep Orange Accent (O)
+                "#F48FB1", // Pink (P)
+                "#CE93D8", // Lavender (Q)
+                "#9FA8DA", // Pale Blue (R)
+                "#90CAF9", // Baby Blue (S)
+                "#80CBC4", // Soft Teal (T)
+                "#E6EE9C", // Lime Green (U)
+                "#FFF59D", // Pale Yellow (V)
+                "#FFCC80", // Peach (W)
+                "#BCAAA4", // Light Brown (X)
+                "#B0BEC5", // Blue Grey (Y)
+                "#EF9A9A"  // Salmon Red (Z)
         };
 
-        // 2. Use the username's hash code to pick an index
-        // Math.abs ensures we don't get negative numbers
+        if (username == null || username.isEmpty()) return "#B0BEC5"; // Default Soft Grey
+
+        // HashCode se color pick karna (Always same color for same user)
         int index = Math.abs(username.hashCode()) % colors.length;
 
         return colors[index];
@@ -964,6 +996,130 @@ public class ChatController {
 
                     } catch (Exception e) { e.printStackTrace(); }
                 }
+            }
+        });
+    }
+
+    private void setupUserListRendering() {
+        usersList.setCellFactory(param -> new ListCell<String>() {
+            private HBox hbox = new HBox(12); // Spacing
+            private Label nameLabel = new Label();
+
+            {
+                hbox.setAlignment(Pos.CENTER_LEFT);
+                nameLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-family: 'Monospaced';");
+                // CSS Class add karo taaki Style.css kaam kare
+                getStyleClass().add("user-list-cell");
+                setStyle("-fx-background-color: transparent;");
+            }
+
+            @Override
+            protected void updateItem(String username, boolean empty) {
+                super.updateItem(username, empty);
+
+                if (empty || username == null) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    nameLabel.setText(username);
+
+                    // 1. Generate Avatar using Helper Method
+                    StackPane avatar = createAvatar(username, 18); // Radius 18 (Small for List)
+
+                    // 2. Set HBox
+                    hbox.getChildren().clear();
+                    hbox.getChildren().addAll(avatar, nameLabel);
+                    setGraphic(hbox);
+                }
+            }
+        });
+    }
+
+
+    private StackPane createAvatar(String username, int radius) {
+        StackPane container = new StackPane();
+        javafx.scene.shape.Circle circle = new javafx.scene.shape.Circle(radius);
+        Label letterLabel = new Label();
+
+        String cleanName = cleanUserName(username);
+        String colorHex = "#FFFFFF"; // Default white
+        String letter;
+
+        // Shadow for Glow Effect
+        javafx.scene.effect.DropShadow shadow = new javafx.scene.effect.DropShadow();
+
+        // 1. Check if it is a SYSTEM Icon (G, P, AI)
+        if (cleanName.equalsIgnoreCase("Global") ||
+                cleanName.equalsIgnoreCase("Vellum AI") ||
+                cleanName.equalsIgnoreCase("Private")) {
+
+            // --- THE WHITE GLASSY NEON LOOK --- ⚪✨
+
+            // A. Letter Logic
+            if (cleanName.equalsIgnoreCase("Global")) letter = "G";
+            else if (cleanName.equalsIgnoreCase("Private")) letter = "P";
+            else letter = "AI";
+
+            // B. Border: Solid White & Thicker
+            circle.setStroke(Color.WHITE);
+            circle.setStrokeWidth(2.5);
+
+            // C. Fill: White with VERY LOW Opacity (Glass Effect)
+            circle.setFill(Color.rgb(255, 255, 255, 0.1));
+
+            // D. Text: Bright White
+            double fontSize = (letter.length() > 1) ? (radius - 6) : (radius - 4);
+            letterLabel.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: " + fontSize + "px;");
+
+            // E. Glow: White Glow
+            shadow.setColor(Color.rgb(255, 255, 255, 0.7)); // High opacity glow
+            shadow.setRadius(20);
+            shadow.setSpread(0.4); // Intense glow
+
+        } else {
+            // 👤 NORMAL USER (Colored & Solid)
+            colorHex = getUserColor(cleanName);
+            letter = (cleanName.isEmpty()) ? "?" : cleanName.substring(0, 1).toUpperCase();
+
+            circle.setStroke(Color.web("#525252"));
+            circle.setStrokeWidth(2);
+
+            // Solid Fill
+            circle.setFill(Color.web(colorHex));
+
+            // Dark Text for Pastel Colors
+            letterLabel.setStyle("-fx-text-fill: #333333; -fx-font-weight: bold; -fx-font-size: " + (radius - 3) + "px;");
+
+            // Soft Shadow
+            shadow.setColor(Color.rgb(0, 0, 0, 0.3));
+            shadow.setRadius(10);
+            shadow.setSpread(0.1);
+        }
+
+        letterLabel.setText(letter);
+        container.setEffect(shadow);
+        container.getChildren().addAll(circle, letterLabel);
+        return container;
+    }
+
+    private void updateHeaderIcon(String name) {
+        // Radius 22 (Header ke liye thoda bada)
+        StackPane newIcon = createAvatar(name, 22);
+
+        // IMPORTANT: Index 2 use kar rahe hain kyunki:
+        // Index 0 = ProgressLabel
+        // Index 1 = ProgressBar
+        // Index 2 = Asli Logo (ImageView)
+
+        if (chatBarWrapper.getChildren().size() > 2) {
+            chatBarWrapper.getChildren().set(2, newIcon);
+        }
+    }
+
+    private void scrollToBottom() {
+        Platform.runLater(() -> {
+            if (messageList.getItems() != null && !messageList.getItems().isEmpty()) {
+                messageList.scrollTo(messageList.getItems().size() - 1);
             }
         });
     }
