@@ -8,6 +8,10 @@ public class Server {
         final int chatPort = 19239;
         final int filePort = 5000;
 
+        // Scenario 1: Agar ye device SERVER hai
+        NetworkDiscoveryManager.startServer();
+        System.out.println("Discovery Service Started...");
+
         // --- 1. INITIALIZE DATABASE ---
         System.out.println("------------------------------------------------");
         System.out.println("Initializing Vellum Server...");
