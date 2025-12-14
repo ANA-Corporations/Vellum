@@ -114,7 +114,7 @@
                             </children>
                         </AnchorPane>
 
-                        <AnchorPane fx:id="chatArea" style="-fx-background-color: #696969;">
+                        <AnchorPane fx:id="chatArea">
                             <children>
 
                                 <HBox fx:id="chatBarWrapper" alignment="CENTER_LEFT" minWidth="200.0" prefHeight="80.0" prefWidth="472.0" spacing="20.0" style="-fx-background-color: #525252;" styleClass="chat-top" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">

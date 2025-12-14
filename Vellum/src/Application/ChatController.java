@@ -836,7 +836,7 @@ public class ChatController {
                 mainSplitPane.getItems().add(0, sideBar);
                 mainSplitPane.setDividerPositions(0.35);
                 chatArea.setStyle("-fx-background-radius: 0;");
-                chatBarWrapper.setStyle("-fx-background-radius: 0;");
+                chatBarWrapper.setStyle("-fx-background-radius: 0; -fx-background-color: #525252;");
 
             }
             usersList.getSelectionModel().select("Global");
@@ -858,7 +858,7 @@ public class ChatController {
                         mainSplitPane.getItems().remove(sideBar);
                         // Right side ko Gol (Round) kar do
                         chatArea.setStyle("-fx-background-radius: 25 0 0 0;");
-                        chatBarWrapper.setStyle("-fx-background-radius: 25 0 0 0;");
+                        chatBarWrapper.setStyle("-fx-background-radius: 25 0 0 0; -fx-background-color: #525252;");
 
 
                     }
@@ -904,7 +904,7 @@ public class ChatController {
             if (mainSplitPane.getItems().contains(sideBar)) {
                 mainSplitPane.getItems().remove(sideBar);
                 chatArea.setStyle("-fx-background-radius: 25 0 0 0;");
-                chatBarWrapper.setStyle("-fx-background-radius: 25 0 0 0;");
+                chatBarWrapper.setStyle("-fx-background-radius: 25 0 0 0; -fx-background-color: #525252;");
 
             }
         }
@@ -925,7 +925,7 @@ public class ChatController {
                 mainSplitPane.getItems().add(0, sideBar);
                 // Wapis Chowkor (Square) kar do
                 chatArea.setStyle("-fx-background-radius: 0;");
-                chatBarWrapper.setStyle("-fx-background-radius: 0;");
+                chatBarWrapper.setStyle("-fx-background-radius: 0; -fx-background-color: #525252;");
                 mainSplitPane.setDividerPositions(0.35);
             }
         }

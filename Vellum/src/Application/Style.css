@@ -303,6 +303,23 @@
     -fx-padding: 2 0 0 0;
 }
 
+#chatArea {
+    /* 1. Image ka path set karo */
+    -fx-background-image: url('resources/images/Wallpaper.png');
+
+    /* 2. Image ko poori screen par phaila do */
+    -fx-background-size: 25% auto;
+
+    /* 3. Image ko center may rakho */
+    -fx-background-position: center center;
+
+    /* 4. Repeat mat karo */
+    -fx-background-repeat: no-repeat;
+
+    -fx-background-blend-mode: overlay;
+
+}
+
 
 /* ---------------------- LOGIN IN STYLING-------------------------*/
 
