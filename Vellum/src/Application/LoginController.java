@@ -6,7 +6,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
-
+import javafx.scene.input.KeyCode;
 import java.io.IOException;
 
 public class LoginController {
@@ -41,6 +41,21 @@ public class LoginController {
             statusLabel.setText("Server offline. Cannot connect.");
             toggleControls(true); // Disable inputs
         }
+        // --- YE CODE ADD KAREIN (ENTER KEY LOGIC) ---
+
+        // 1. Agar User Field mein Enter dabaya:
+        userField.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                handleLogin();
+            }
+        });
+
+        // 2. Agar Password Field mein Enter dabaya:
+        passField.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                handleLogin();
+            }
+        });
     }
 
     @FXML

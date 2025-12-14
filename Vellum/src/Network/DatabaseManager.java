@@ -623,8 +623,7 @@ public class DatabaseManager {
                 String sender = rs.getString("sender");
                 String recipient = rs.getString("recipient");
                 if (recipient == null) recipient = "Global";
-                //🚫
-                String content = rs.getBoolean("is_revoked") ? "\\uD83D\\uDEAB This message was deleted" : rs.getString("content");
+                String content = rs.getBoolean("is_revoked") ? "🚫 This message was deleted" : rs.getString("content");
                 String time = rs.getTimestamp("sent_at").toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
 
                 history.add("HISTORY|" + id + "|" + sender + "|" + recipient + "|" + time + "|" + content);

@@ -104,7 +104,7 @@
                             <children>
                                 <HBox alignment="CENTER" style="-fx-background-color: transparent;" styleClass="Left-HBox" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                                     <children>
-                                        <Label text="Label" textAlignment="CENTER" textFill="WHITE">
+                                        <Label  text="Private Chat" textAlignment="CENTER" textFill="WHITE">
                                             <font>
                                                 <Font name="Monospaced Regular" size="20.0" />
                                             </font></Label>

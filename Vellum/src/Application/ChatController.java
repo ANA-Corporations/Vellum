@@ -57,6 +57,7 @@ public class ChatController {
     private String myPassword;
     // NEW: AI Mode Flags
     private boolean isAiMode = false;
+    private boolean isGlobalMode = true; // By default hum Global mein honge
     private ObservableList<MessageModel> aiHistory = FXCollections.observableArrayList();
 
     // Stores the list of messages for every user you talk to
@@ -82,12 +83,14 @@ public class ChatController {
 
         // 2. INIT CHAT MAPS
         chatHistory.put("Global", FXCollections.observableArrayList());
-        usersList.getItems().add("Global");
+        //usersList.getItems().add("Global");
         usersList.getSelectionModel().select(0);
         messageList.setItems(chatHistory.get("Global"));
 
         setupListViews();
         setupInputHandlers();
+
+        Platform.runLater(this::switchToGlobal);
 
         // --- ADD THIS BLOCK HERE ---
         // Initially hide the button (just in case FXML didn't)
@@ -101,11 +104,10 @@ public class ChatController {
             sendButton.setManaged(hasText);
         });
 
-        Platform.runLater(() -> {
-            if (mainSplitPane != null) {
-                mainSplitPane.setDividerPositions(0.35); // 35% List, 65% Chat
-            }
-        });
+        // if (mainSplitPane != null) {
+        //   mainSplitPane.setDividerPositions(0.35); // 35% List, 65% Chat
+        //}
+        Platform.runLater(this::switchToGlobal);
     }
 
     /**
@@ -385,7 +387,7 @@ public class ChatController {
 
         if (users != null) {
             for (String u : users) {
-                if (!u.trim().isEmpty() && !u.equalsIgnoreCase(myUsername)) {
+                if (!u.trim().isEmpty() && !u.equalsIgnoreCase(myUsername) && !u.equalsIgnoreCase("Global")) {
                     usersList.getItems().add(u.trim());
                 }
             }
@@ -393,10 +395,10 @@ public class ChatController {
         // Always add myself at the bottom
         usersList.getItems().add(myUsername + " (You)");
 
-        if (selected != null && usersList.getItems().contains(selected)) {
+        if (!isGlobalMode && selected != null && usersList.getItems().contains(selected)) {
             usersList.getSelectionModel().select(selected);
         } else {
-            usersList.getSelectionModel().select(0);
+            usersList.getSelectionModel().clearSelection();
         }
     }
 
@@ -436,10 +438,21 @@ public class ChatController {
             }
             return; // Stop here, don't run normal logic
         }
-        String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
+        String currentChat ;
 
         // Protocol: "RECIPIENT:MESSAGE"
         String protocolMsg;
+        if (isGlobalMode) {
+            currentChat = "Global";
+        } else {
+            currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
+        }
+
+        // Safety check: Agar private mode mein hain lekin koi select nahi kia
+        if (currentChat == null) {
+            addSystemMessage("Please select a User");
+            return;
+        }// Protocol Logic
         if (currentChat.equals("Global")) {
             protocolMsg = "Global:" + text;
         } else {
@@ -536,11 +549,10 @@ public class ChatController {
         usersList.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 isAiMode = false;
+                isGlobalMode = false;
 
-                if (newVal != null) {
-                    chatLabel.setText(newVal.replace(" (You)", ""));
+                chatLabel.setText(newVal.replace(" (You)", ""));
 
-                }
 
                 String key = cleanUserName(newVal);
                 if (!chatHistory.containsKey(key)) chatHistory.put(key, FXCollections.observableArrayList());
@@ -719,6 +731,8 @@ public class ChatController {
         } else {
             // TOGGLE ON: Switch to AI
             isAiMode = true;
+            isGlobalMode = false;
+            chatLabel.setText("Vellum AI");
 
             // 1. Visually deselect real users
             usersList.getSelectionModel().clearSelection();
@@ -749,9 +763,16 @@ public class ChatController {
     private void switchToGlobal() {
         // 1. AI Mode off
         isAiMode = false;
-
+        isGlobalMode = true;
         // 2. Global Chat select karo
-        usersList.getSelectionModel().select("Global");
+       // usersList.getSelectionModel().select("Global");
+        usersList.getSelectionModel().clearSelection();
+        chatLabel.setText("Global Chat");
+        if (!chatHistory.containsKey("Global")) {
+            chatHistory.put("Global", FXCollections.observableArrayList());
+        }
+        messageList.setItems(chatHistory.get("Global"));
+        messageList.scrollTo(messageList.getItems().size() - 1);
 
         // 3. Side Panel Ghaib (Divider 0 par)
         if (mainSplitPane != null) {
@@ -764,12 +785,18 @@ public class ChatController {
     private void switchToPrivate() {
         // 1. AI Mode off karo
         isAiMode = false;
-
+        isGlobalMode = false;
         // 2. Side Panel ko WAPIS dikhao (35% width par)
         // 0.0 = Hidden, 0.35 = Visible (Standard size)
         if (mainSplitPane != null) {
             mainSplitPane.setDividerPositions(0.35);
         }
+        usersList.getSelectionModel().clearSelection();
+
+        // Chat window ko khali karo (Blank screen)
+        messageList.setItems(null);
+        // Label change karo taake user ko pata chale ke kya karna hai
+        chatLabel.setText("Select a User");
 
     }
 
