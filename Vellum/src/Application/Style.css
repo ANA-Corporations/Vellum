@@ -74,6 +74,7 @@
     -fx-background-radius: 50px;
     -fx-border-radius: 50px;
     -fx-text-fill: #3B3B3B;
+    -fx-font-size: 15px;
 }
 
 .split-pane{
