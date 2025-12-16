@@ -21,6 +21,8 @@ public class LoginController {
     @FXML private ProgressIndicator loadingSpinner;
 
 
+    @FXML private javafx.scene.layout.StackPane root;
+
     private Client client;
     String u;
     String p;
@@ -55,6 +57,15 @@ public class LoginController {
                 handleLogin();
             }
         });
+
+        // --- STARTUP FADE-IN
+        root.setOpacity(0);
+
+        // 1 second (1000ms)
+        javafx.animation.FadeTransition fadeIn = new javafx.animation.FadeTransition(javafx.util.Duration.seconds(1.0), root);
+        fadeIn.setFromValue(0.0);
+        fadeIn.setToValue(1.0);
+        fadeIn.play();
     }
 
     @FXML
@@ -119,22 +130,47 @@ public class LoginController {
     }
 
     private void openChatWindow(String username) {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("ChatUI.fxml"));
-            Stage stage = (Stage) loginBtn.getScene().getWindow();
-            Scene scene = new Scene(loader.load());
 
-            // PASS THE CONNECTED CLIENT TO THE MAIN CHAT
-            ChatController chatCtrl = loader.getController();
-            chatCtrl.setAuthenticatedClient(client, username,p);
+        javafx.scene.Node loginRoot = loginBtn.getScene().getRoot();
 
-            stage.setScene(scene);
-            stage.centerOnScreen();
-            stage.setMaximized(true);
-            stage.setTitle("Vellum - Logged in as " + username);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        // 2. FADE OUT ANIMATION
+        // Duration: 300 milliseconds
+        javafx.animation.FadeTransition fadeOut = new javafx.animation.FadeTransition(javafx.util.Duration.millis(30), loginRoot);
+        fadeOut.setFromValue(1.0); // Full Visible
+        fadeOut.setToValue(0.0);   // Invisible
+
+        fadeOut.setOnFinished(e -> {
+
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("ChatUI.fxml"));
+                javafx.scene.Parent chatRoot = loader.load();
+
+                ChatController chatCtrl = loader.getController();
+                chatCtrl.setAuthenticatedClient(client, username, p);
+
+                Stage stage = (Stage) loginBtn.getScene().getWindow();
+                Scene chatScene = new Scene(chatRoot);
+
+
+                chatRoot.setOpacity(0);
+
+
+                stage.setScene(chatScene);
+                stage.setTitle("Vellum - Logged in as " + username);
+
+                // 3. FADE IN ANIMATION
+                javafx.animation.FadeTransition fadeIn = new javafx.animation.FadeTransition(javafx.util.Duration.millis(500), chatRoot);
+                fadeIn.setFromValue(0.0);
+                fadeIn.setToValue(1.0);
+                fadeIn.play();
+
+            } catch (IOException ex) {
+                ex.printStackTrace();
+            }
+        });
+
+
+        fadeOut.play();
     }
 
     private void toggleControls(boolean disable) {
@@ -228,4 +264,5 @@ public class LoginController {
     private void handleReconnect() {
         startNetworkScan();
     }
+
 }

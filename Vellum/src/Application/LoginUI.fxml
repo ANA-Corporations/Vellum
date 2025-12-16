@@ -13,7 +13,8 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox fx:id="root" alignment="CENTER" style="-fx-background-color: #525252;" styleClass="root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="LoginController">
+<?import javafx.scene.layout.StackPane?>
+<StackPane fx:id="root" alignment="CENTER" style="-fx-background-color: #525252;" styleClass="root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="LoginController">
     <children>
         <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="500" prefWidth="400" spacing="15" style="-fx-background-color: #525252;" styleClass="underRoot" stylesheets="@Style.css">
          <BorderPane>
@@ -60,8 +61,15 @@
             </HBox>
 
             <ProgressIndicator fx:id="loadingSpinner" maxWidth="30" visible="false" />
-         <Button fx:id="reconnectButton" mnemonicParsing="false" prefHeight="31.0" prefWidth="81.0" text="reconnect" />
+         <Button fx:id="reconnectButton" onAction="#handleReconnect" alignment="CENTER" contentDisplay="GRAPHIC_ONLY" mnemonicParsing="false" style="-fx-background-color: transparent;" >
+            <graphic>
+               <ImageView fitHeight="30.0" fitWidth="30.0" pickOnBounds="true" preserveRatio="true">
+                  <image>
+                     <Image url="@resources/images/reconnectButton.png" />
+                  </image>
+               </ImageView>
+            </graphic></Button>
 
         </VBox>
     </children>
-</VBox>
+</StackPane>

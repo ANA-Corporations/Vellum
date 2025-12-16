@@ -16,9 +16,16 @@ public class Main extends Application {
         // Load your logo image
         Image logo = new Image(Objects.requireNonNull(getClass().getResourceAsStream("resources/images/logo.png")));
         // Add it to the stage icons
-        stage.setMaximized(true);
+        // stage.setMaximized(true); // <--- Yai line hatani hai
+        stage.setWidth(1000);        // Default Width
+        stage.setHeight(700);        // Default Height
+        stage.setMinWidth(850);      // Is say choti na ho
+        stage.setMinHeight(600);
+
         stage.getIcons().add(logo);
-        stage.setTitle("Vellum - Login"); // Initial Title
+        stage.setTitle("Vellum"); // Title simple rakha
+
+        stage.setMaximized(true);
         stage.show();
     }
 
