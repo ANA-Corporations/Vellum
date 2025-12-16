@@ -215,8 +215,6 @@ public class LoginController {
             statusLabel.setStyle("-fx-text-fill: #e74c3c;"); // Red
             statusLabel.setText("Offline: " + info);
 
-            isConnected = false;
-
             // Login fields lock rakho aur Reconnect button dikhao
             toggleControls(true);
             if(reconnectButton != null) {
