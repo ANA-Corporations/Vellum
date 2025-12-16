@@ -625,7 +625,7 @@ public class ChatController {
                     VBox.setMargin(textFlow, new Insets(0, 0, 0, 12));
 
                     Label timeLbl = new Label(msg.time);
-                    timeLbl.setStyle("-fx-font-size: 9px; -fx-text-fill: #b9bbbe;");
+                    timeLbl.setStyle("-fx-font-size: 10px; -fx-text-fill: #b9bbbe;");
                     timeLbl.setAlignment(Pos.BOTTOM_RIGHT);
                     timeLbl.setMaxWidth(Double.MAX_VALUE);
 
@@ -688,7 +688,7 @@ public class ChatController {
                     // --- 4. FINAL ALIGNMENT ---
                     HBox row = new HBox(10);
                     // REQUIREMENT 2: Extra Spacing (+5 padding)
-                    row.setPadding(new Insets(5, 0, 5, 0));
+                    row.setPadding(new Insets(5, 100, 5, 100));
 
                     if (msg.isSelf) {
                         row.setAlignment(Pos.CENTER_RIGHT);
@@ -700,8 +700,8 @@ public class ChatController {
                     } else if (msg.sender.equals("System")) {
                         row.setAlignment(Pos.CENTER);
                         borderLayer.setVisible(false); // No border for system
-                        text.setFill(Color.web("#95a5a6"));
-                        text.setStyle("-fx-font-size: 11px; -fx-font-style: italic;");
+                        text.setFill(Color.web("#DBDBDB"));
+                        text.setStyle("-fx-font-size: 13px; -fx-font-style: italic;-fx-font-family:Monospaced;");
                         contentBox.getChildren().add(textFlow);
                         row.getChildren().add(contentBox);
 

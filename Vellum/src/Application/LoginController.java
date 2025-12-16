@@ -33,7 +33,7 @@ public class LoginController {
         toggleControls(true);
         loadingSpinner.setVisible(true);
         statusLabel.setText("Scanning for Server...");
-        statusLabel.setStyle("-fx-text-fill: #f39c12;"); // Orange color for scanning
+        statusLabel.setStyle("-fx-text-fill: #2ecc71;;"); // Green color for scanning
 
         // 2. Background mein Server Dhoondo (Auto Discovery)
         NetworkDiscoveryManager.findServer(new NetworkDiscoveryManager.DiscoveryListener() {
