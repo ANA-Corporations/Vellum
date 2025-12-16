@@ -616,7 +616,7 @@ public class ChatController {
                     contentBox.setMaxWidth(350);
 
                     Text text = new Text(msg.content);
-                    text.setFill(Color.WHITE);
+                    text.setFill(Color.rgb(36,36,36));
                     text.setStyle("-fx-font-size: 15px;");
                     text.setWrappingWidth(330);
                     TextFlow textFlow = new TextFlow(text);
@@ -635,7 +635,7 @@ public class ChatController {
                     // REQUIREMENT 1: User Color
                     String userColor;
                     if (msg.isSelf) {
-                        userColor = "#DBDBDB"; // <--- YAHAN APNA COLOR LIKH (Hex Code)
+                        userColor = "#DBDBDB";
                     } else {
                         userColor = getUserColor(msg.sender);
                     }
@@ -693,7 +693,7 @@ public class ChatController {
                     if (msg.isSelf) {
                         row.setAlignment(Pos.CENTER_RIGHT);
                         // Padding inside bubble
-                        contentBox.setPadding(new Insets(5, 20, 5, 20));
+                        contentBox.setPadding(new Insets(12, 20, 12, 20));
                         contentBox.getChildren().addAll(textFlow, timeLbl);
                         row.getChildren().addAll(optionsBtn, stack);
 
@@ -706,12 +706,18 @@ public class ChatController {
                         row.getChildren().add(contentBox);
 
                     } else {
+                        // --- RECEIVED MESSAGES (OTHERS) ---
                         row.setAlignment(Pos.CENTER_LEFT);
 
                         Label nameLbl = new Label(msg.sender);
-                        nameLbl.setStyle("-fx-text-fill: " + userColor + "; -fx-font-weight: bold; -fx-font-size: 11px;");
+                        nameLbl.setStyle("-fx-text-fill: " + userColor + "; -fx-font-weight: bold; -fx-font-size: 12px;");
 
-                        contentBox.setPadding(new Insets(5, 30, 5, 30));
+                        VBox.setMargin(nameLbl, new Insets(0, 0, 0, 8));
+
+                        VBox.setMargin(textFlow, new Insets(3, 0, 0, 28));
+
+                        contentBox.setPadding(new Insets(12, 25, 10, 10));
+
                         contentBox.getChildren().addAll(nameLbl, textFlow, timeLbl);
                         row.getChildren().addAll(stack, optionsBtn);
                     }
