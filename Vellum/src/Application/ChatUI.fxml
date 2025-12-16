@@ -100,7 +100,7 @@
                 <SplitPane fx:id="mainSplitPane" dividerPositions="0.34929757343550455" style="-fx-background-color: #808080;" styleClass="split-wrapper" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                     <items>
 
-                        <AnchorPane fx:id="sideBar" maxWidth="300" minWidth="0.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
+                        <AnchorPane fx:id="sideBar" maxWidth="250.0" minWidth="200.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
                             <children>
                                 <HBox alignment="CENTER" minHeight="-Infinity" prefHeight="80.0" style="-fx-background-color: transparent;" styleClass="Left-HBox" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                                     <children>

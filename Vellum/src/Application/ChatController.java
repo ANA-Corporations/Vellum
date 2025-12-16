@@ -711,7 +711,7 @@ public class ChatController {
                         Label nameLbl = new Label(msg.sender);
                         nameLbl.setStyle("-fx-text-fill: " + userColor + "; -fx-font-weight: bold; -fx-font-size: 11px;");
 
-                        contentBox.setPadding(new Insets(5, 20, 5, 20));
+                        contentBox.setPadding(new Insets(5, 30, 5, 30));
                         contentBox.getChildren().addAll(nameLbl, textFlow, timeLbl);
                         row.getChildren().addAll(stack, optionsBtn);
                     }
