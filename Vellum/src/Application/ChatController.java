@@ -828,21 +828,8 @@ public class ChatController {
 
 
     @FXML
-    private void toggleAIMode() {
-        if (isAiMode) {
-            // TOGGLE OFF: Go back to Global
-            isAiMode = false;
-            if (!mainSplitPane.getItems().contains(sideBar)) {
-                mainSplitPane.getItems().add(0, sideBar);
-                mainSplitPane.setDividerPositions(0.35);
-                chatArea.setStyle("-fx-background-radius: 0;");
-                chatBarWrapper.setStyle("-fx-background-radius: 0; -fx-background-color: #525252;");
+    private void switchToAI() {
 
-            }
-            usersList.getSelectionModel().select("Global");
-            // The listener on usersList will handle switching the view back to Global chat
-        } else {
-            // TOGGLE ON: Switch to AI
             isAiMode = true;
             isGlobalMode = false;
             chatLabel.setText("Vellum AI");
@@ -876,7 +863,6 @@ public class ChatController {
             if (aiHistory.isEmpty()) {
                 aiHistory.add(new MessageModel("System", "Vellum AI Connected. Ask away!", "", false));
             }
-        }
     }
 
 
