@@ -194,7 +194,7 @@ public class ClientHandler extends Thread {
                             broadcastRaw("GLOBAL|" + realId + "|" + username + "|" + time + "|" + msgBody);
                         } else {
                             // ADD realId to the packet
-                            if (!username.equalsIgnoreCase(recipient)) {
+                            if (!(username.equalsIgnoreCase(recipient))){
                                 privateMessageRaw(recipient, "PRIVATE|" + realId + "|" + username + "|" + time + "|" + msgBody);
                             }
                         }
