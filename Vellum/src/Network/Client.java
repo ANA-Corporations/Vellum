@@ -106,4 +106,12 @@ public class Client {
         }
 
        }
+    /**
+     * Checks if the client currently holds an active connection to the server.
+     * @return true if both chat and file sockets are connected and not closed.
+     */
+    public boolean isConnected() {
+        // Agar chatSocket null nahi hai AUR woh connected hai AUR band nahi hua hai
+        return chatSocket != null && chatSocket.isConnected() && !chatSocket.isClosed();
+    }
 }

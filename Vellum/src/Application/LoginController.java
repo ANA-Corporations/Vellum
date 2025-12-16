@@ -9,6 +9,7 @@ import javafx.stage.Stage;
 import javafx.scene.input.KeyCode;
 import java.io.IOException;
 
+
 public class LoginController {
 
     @FXML private TextField userField;
@@ -16,7 +17,9 @@ public class LoginController {
     @FXML private Label statusLabel;
     @FXML private Button loginBtn;
     @FXML private Button regBtn;
+    @FXML private Button reconnectButton;
     @FXML private ProgressIndicator loadingSpinner;
+
 
     private Client client;
     String u;
@@ -35,45 +38,7 @@ public class LoginController {
         statusLabel.setText("Scanning for Server...");
         statusLabel.setStyle("-fx-text-fill: #2ecc71;;"); // Green color for scanning
 
-        // 2. Background mein Server Dhoondo (Auto Discovery)
-        NetworkDiscoveryManager.findServer(new NetworkDiscoveryManager.DiscoveryListener() {
-            @Override
-            public void onServerFound(String ipAddress) {
-                // Note: Yeh code Background Thread par chal raha hai
-                try {
-                    // Client initialize karo
-                    client = new Client(
-                            msg -> Platform.runLater(() -> handleServerResponse(msg)),
-                            null
-                    );
-
-                    // Connect karo (Ye blocking hai, isliye background thread par hi rehne do)
-                    client.connect(ipAddress, CHAT_PORT, FILE_PORT);
-
-                    // 3. UI Update (Success) - Wapis UI Thread par
-                    Platform.runLater(() -> {
-                        statusLabel.setStyle("-fx-text-fill: #2ecc71;"); // Green
-                        statusLabel.setText("Connected to " + ipAddress);
-                        loadingSpinner.setVisible(false);
-                        toggleControls(false); // Ab user type kar sakta hai
-
-                        // Focus user field par le aao
-                        userField.requestFocus();
-                    });
-
-                } catch (IOException e) {
-                    // Agar IP mil gayi par connect nahi hua
-                    Platform.runLater(() -> showConnectionError("Server found but connect failed."));
-                }
-            }
-
-            @Override
-            public void onScanFailed(String reason) {
-                // UI Update (Failure)
-                Platform.runLater(() -> showConnectionError(reason));
-            }
-        });
-
+        startNetworkScan();
 
         // --- YE CODE ADD KAREIN (ENTER KEY LOGIC) ---
 
@@ -90,14 +55,6 @@ public class LoginController {
                 handleLogin();
             }
         });
-    }
-
-    //Error handling helper
-    private void showConnectionError(String msg) {
-        statusLabel.setStyle("-fx-text-fill: #e74c3c;"); // Red
-        statusLabel.setText("Offline: " + msg);
-        loadingSpinner.setVisible(false);
-        toggleControls(true); // Inputs locked rakhne hain agar connect nahi hua
     }
 
     @FXML
@@ -184,5 +141,92 @@ public class LoginController {
         passField.setDisable(disable);
         loginBtn.setDisable(disable);
         regBtn.setDisable(disable);
+    }
+
+    /**
+     * Initiates the network server discovery process and manages the UI state during scanning.
+     */
+    @FXML
+    private void startNetworkScan() {
+        // UI ko lock karo aur status dikhao
+        toggleControls(true);
+        if(reconnectButton != null) {
+            reconnectButton.setDisable(true); // Disable while scanning
+            reconnectButton.setVisible(false);
+        }
+        loadingSpinner.setVisible(true);
+        statusLabel.setText("Scanning for Server...");
+        statusLabel.setStyle("-fx-text-fill: #2ecc71;");
+
+        NetworkDiscoveryManager.findServer(new NetworkDiscoveryManager.DiscoveryListener() {
+            @Override
+            public void onServerFound(String ipAddress) {
+                try {
+                    // Client initialize karo (Agar pehle se connected nahi hai)
+                    if (client == null || !client.isConnected()) {
+                        client =  new Client(
+                                msg -> Platform.runLater(() -> handleServerResponse(msg)),
+                                null
+                        );
+                        client.connect(ipAddress, CHAT_PORT, FILE_PORT);
+                    }
+                    Platform.runLater(() -> updateUIForConnection(true, ipAddress));
+                    // This ensures the Connection is Successfull
+
+
+
+
+
+                } catch (IOException e) {
+                    Platform.runLater(() -> updateUIForConnection(false, "Server found but connect failed."));
+                }
+            }
+
+            @Override
+            public void onScanFailed(String reason) {
+                Platform.runLater(() -> updateUIForConnection(false, reason));
+            }
+        });
+    }
+
+    /**
+     * Updates the UI based on the result of the network connection attempt.
+     */
+    private void updateUIForConnection(boolean success, String info) {
+        loadingSpinner.setVisible(false);
+
+        boolean isConnected = false;
+        if (success) {
+            // --- CONNECTION SUCCESS (IP found and connected) ---
+            statusLabel.setStyle("-fx-text-fill: #2ecc71;"); // Green
+            if (!info.contains("Login Successful")) {
+                statusLabel.setText("Connected to " + info);
+            }
+            isConnected = true;
+
+            // Unlock Login Button and Hide Reconnect Button
+            toggleControls(false);
+            if(reconnectButton != null) reconnectButton.setVisible(false);
+            userField.requestFocus();
+
+
+        } else {
+            // --- CONNECTION FAILED (Scan failed or Connect failed) ---
+            statusLabel.setStyle("-fx-text-fill: #e74c3c;"); // Red
+            statusLabel.setText("Offline: " + info);
+
+            isConnected = false;
+
+            // Login fields lock rakho aur Reconnect button dikhao
+            toggleControls(true);
+            if(reconnectButton != null) {
+                reconnectButton.setVisible(true);
+                reconnectButton.setDisable(false); // Enable for next try
+            }
+        }
+    }
+    @FXML
+    private void handleReconnect() {
+        startNetworkScan();
     }
 }

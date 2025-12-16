@@ -60,7 +60,7 @@
             </HBox>
 
             <ProgressIndicator fx:id="loadingSpinner" maxWidth="30" visible="false" />
-         <Button fx:id="reconnect-btn" mnemonicParsing="false" prefHeight="31.0" prefWidth="81.0" text="reconnect" />
+         <Button fx:id="reconnectButton" onAction="#startNetworkScan" mnemonicParsing="false" prefHeight="31.0" prefWidth="81.0" text="reconnect" />
 
         </VBox>
     </children>
