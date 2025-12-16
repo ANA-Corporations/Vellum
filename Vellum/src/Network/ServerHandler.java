@@ -57,12 +57,14 @@ public class ServerHandler extends Thread {
 
             // --- 3. SENDING LOOP ---
             // Allow admin to type messages
-            System.out.println("[Server Console Ready. Type '/remove username' or 'Hello World']");
-
             String message;
             while ((message = systemInput.readLine()) != null) {
                 // If message is a command, send as is.
                 // If it's chat, follow protocol: "Global:Message" or "User:Message"
+                if (message.isEmpty()) {
+                    System.out.println("Ignoring empty command/message.");
+                    continue;
+                }
 
                 if (message.startsWith("/")) {
                     chatOutput.writeUTF(message);

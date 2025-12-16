@@ -73,10 +73,7 @@ public class ClientHandler extends Thread {
                                 synchronized (clients) {
                                     clients.put(username, this);
                                 }
-                                //new
-                                //broadcastSystem("USER_JOIN:" + username);
 
-                                //broadcastSystem("USER_JOIN:" + username);
 
                                 // 2. Send User List
                                 StringBuilder sentence = new StringBuilder("USER_LIST:");
@@ -197,7 +194,9 @@ public class ClientHandler extends Thread {
                             broadcastRaw("GLOBAL|" + realId + "|" + username + "|" + time + "|" + msgBody);
                         } else {
                             // ADD realId to the packet
-                            privateMessageRaw(recipient, "PRIVATE|" + realId + "|" + username + "|" + time + "|" + msgBody);
+                            if (!username.equalsIgnoreCase(recipient)) {
+                                privateMessageRaw(recipient, "PRIVATE|" + realId + "|" + username + "|" + time + "|" + msgBody);
+                            }
                         }
                     }
                 }
