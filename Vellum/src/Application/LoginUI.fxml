@@ -20,7 +20,7 @@
             <top>
                <ImageView fitHeight="155.0" fitWidth="214.0" pickOnBounds="true" preserveRatio="true" BorderPane.alignment="CENTER">
                   <image>
-                     <Image url="@resources/images/Wallpaper.png" />
+                     <Image url="@resources/images/Login_logo.png" />
                   </image>
                   <BorderPane.margin>
                      <Insets />
@@ -60,7 +60,7 @@
             </HBox>
 
             <ProgressIndicator fx:id="loadingSpinner" maxWidth="30" visible="false" />
-         <Button fx:id="reconnectButton" onAction="#startNetworkScan" mnemonicParsing="false" prefHeight="31.0" prefWidth="81.0" text="reconnect" />
+         <Button fx:id="reconnectButton" mnemonicParsing="false" prefHeight="31.0" prefWidth="81.0" text="reconnect" />
 
         </VBox>
     </children>

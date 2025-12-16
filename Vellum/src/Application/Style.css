@@ -307,7 +307,7 @@
 #chatArea {
     /* 1. Image ka path set karo */
     -fx-background-image: url('resources/images/Wallpaper.png');
-    -fx-background-image-opacity:0.4;
+    -fx-background-image-opacity:0.2;
     /* 2. Image ko poori screen par phaila do */
     -fx-background-size: 25% auto;
 
@@ -317,7 +317,6 @@
     /* 4. Repeat mat karo */
     -fx-background-repeat: no-repeat;
 
-    -fx-background-blend-mode: overlay;
 
 }
 
@@ -332,6 +331,8 @@
     -fx-border-width: 2px;
     -fx-effect: dropShadow(three-pass-box, rgba(0,0,0,0.5), 10, 0, 0, 0);
 }
+
+
 
 /* Labels ka color light grey taake readable ho */
 .label {
