@@ -6,19 +6,31 @@
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
 <VBox fx:id="root" alignment="CENTER" style="-fx-background-color: #525252;" styleClass="root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="LoginController">
     <children>
-        <VBox  alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="500" prefWidth="400" spacing="15" style="-fx-background-color: #525252;" styleClass="underRoot" stylesheets="@Style.css">
-
-            <Label style="-fx-font-size: 40px; -fx-font-weight: bolder; -fx-text-fill: white; -fx-font-family: Monospaced;" text="Vellum">
-                <font>
-                    <Font name="Monospaced Regular" size="12.0" />
-                </font>
-            </Label>
+        <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="500" prefWidth="400" spacing="15" style="-fx-background-color: #525252;" styleClass="underRoot" stylesheets="@Style.css">
+         <BorderPane>
+            <top>
+               <ImageView fitHeight="155.0" fitWidth="214.0" pickOnBounds="true" preserveRatio="true" BorderPane.alignment="CENTER">
+                  <image>
+                     <Image url="@resources/images/Wallpaper.png" />
+                  </image>
+                  <BorderPane.margin>
+                     <Insets />
+                  </BorderPane.margin>
+               </ImageView>
+            </top>
+            <VBox.margin>
+               <Insets top="10.0" />
+            </VBox.margin>
+         </BorderPane>
 
             <VBox maxWidth="300" spacing="10">
                 <Label style="-fx-text-fill: WHITE;" styleClass="userNameLabel" text="Username">
@@ -48,6 +60,7 @@
             </HBox>
 
             <ProgressIndicator fx:id="loadingSpinner" maxWidth="30" visible="false" />
+         <Button fx:id="reconnect-btn" mnemonicParsing="false" prefHeight="31.0" prefWidth="81.0" text="reconnect" />
 
         </VBox>
     </children>
