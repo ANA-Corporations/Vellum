@@ -400,7 +400,7 @@ public class ChatController {
 
         if (users != null) {
             for (String u : users) {
-                if (!u.trim().isEmpty() && !u.equalsIgnoreCase(myUsername) && !u.equalsIgnoreCase("Global")&&!u.equalsIgnoreCase("Server")) {
+                if (!u.trim().isEmpty() && !u.equalsIgnoreCase(myUsername) && !u.equalsIgnoreCase("Global")&&!(u.equalsIgnoreCase("Server"))) {
                     usersList.getItems().add(u.trim());
                 }
             }
