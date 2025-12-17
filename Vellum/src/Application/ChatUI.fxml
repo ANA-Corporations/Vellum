@@ -68,7 +68,7 @@
                                 </ImageView>
                             </graphic>
                         </Button>
-                        <Button contentDisplay="GRAPHIC_ONLY" onAction="#toggleAIMode" prefHeight="50.0" prefWidth="50.0" style="-fx-background-color:#DBDBDB;" styleClass="round-btn">
+                        <Button contentDisplay="GRAPHIC_ONLY" onAction="#switchToAI" prefHeight="50.0" prefWidth="50.0" style="-fx-background-color:#DBDBDB;" styleClass="round-btn">
                             <graphic>
                                 <ImageView fitHeight="30.0" fitWidth="30.0" preserveRatio="true">
                                     <image>
@@ -82,16 +82,16 @@
                         <Insets top="90.0" />
                     </VBox.margin>
                 </VBox>
-                <Region prefHeight="100.0" prefWidth="200.0" />
-
-                <Button fx:id="leaveButton" mnemonicParsing="false" onAction="#handleConnectionToggle" prefHeight="30.0" prefWidth="60.0" styleClass="disconnect-btn" text="Disconnect">
-                    <font>
-                        <Font size="9.0" />
-                    </font>
-                    <VBox.margin>
-                        <Insets />
-                    </VBox.margin>
-                </Button>
+            <BorderPane prefHeight="200.0" prefWidth="200.0">
+               <bottom>
+      
+                      <Button fx:id="leaveButton" alignment="BOTTOM_CENTER" mnemonicParsing="false" onAction="#handleConnectionToggle" prefHeight="30.0" prefWidth="60.0" styleClass="disconnect-btn" text="Disconnect" BorderPane.alignment="CENTER">
+                          <font>
+                              <Font size="9.0" />
+                          </font>
+                      </Button>
+               </bottom>
+            </BorderPane>
             </children>
         </VBox>
 
@@ -100,7 +100,7 @@
                 <SplitPane fx:id="mainSplitPane" dividerPositions="0.34929757343550455" style="-fx-background-color: #808080;" styleClass="split-wrapper" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                     <items>
 
-                        <AnchorPane fx:id="sideBar" maxWidth="300" minWidth="0.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
+                        <AnchorPane fx:id="sideBar" maxWidth="250.0" minWidth="200.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
                             <children>
                                 <HBox alignment="CENTER" minHeight="-Infinity" prefHeight="80.0" style="-fx-background-color: transparent;" styleClass="Left-HBox" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                                     <children>
