@@ -7,14 +7,14 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ClientHandler extends Thread {
-    private Socket cSocket;
-    private Socket fSocket;
+    private final Socket cSocket;
+    private final Socket fSocket;
     private String username;
     private boolean forceRemoved = false;
-    private DataInputStream chatInput;
-    private DataOutputStream chatOutput;
-    private DataInputStream fileInput;
-    private DataOutputStream fileOutput;
+    private final DataInputStream chatInput;
+    private final DataOutputStream chatOutput;
+    private final DataInputStream fileInput;
+    private final DataOutputStream fileOutput;
 
     // Thread-safe map of all connected clients
     public static Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
@@ -107,17 +107,12 @@ public class ClientHandler extends Thread {
                     }
                 }
             }
-
-                // Notify others
             // --- 2. ONLINE PHASE ---
 
             // 1. Add to Map FIRST
             synchronized (clients) {
                 clients.put(username, this);
             }
-
-            // Debug Print (So we know it happened)
-           // System.out.println("DEBUG: User '" + username + "' added to map. Total users: " + clients.size());
 
             // 2. Notify everyone (including the new user)
             broadcastSystem("USER_JOIN:" + username);
@@ -194,7 +189,7 @@ public class ClientHandler extends Thread {
                             broadcastRaw("GLOBAL|" + realId + "|" + username + "|" + time + "|" + msgBody);
                         } else {
                             // ADD realId to the packet
-                            if (!username.equalsIgnoreCase(recipient)) {
+                            if (!(username.equalsIgnoreCase(recipient))){
                                 privateMessageRaw(recipient, "PRIVATE|" + realId + "|" + username + "|" + time + "|" + msgBody);
                             }
                         }
@@ -288,13 +283,10 @@ public class ClientHandler extends Thread {
 
                 // 2. Receive File
                 FileHandler.receiveFile(tempFile.getAbsolutePath(), fileInput, size, null);
-                System.out.println("DEBUG: File received on server. Size: " + tempFile.length()); // DEBUG PRINT
-
-                // --- SAFE DATABASE LOGGING ---
+                //System.out.println("File received on server. Size: " + tempFile.length()); // DEBUG PRINT
                 // --- SAFE DATABASE LOGGING ---
                 try {
-                    System.out.println("DEBUG: Attempting to save log to DB...");
-
+                    //System.out.println("Attempting to save log to DB...");
                     // 1. Save a text notification so it appears in the chat history
                     // (REMOVE the ', true' at the end)
                     DatabaseManager.saveMessage(username, recipient, "File sent: " + fileName);
@@ -302,17 +294,15 @@ public class ClientHandler extends Thread {
                     // 2. Save the file metadata to the new 6th table
                     // (This tracks the file size and name properly)
                     DatabaseManager.saveFileTransfer(username, recipient, fileName, size);
-
-                    System.out.println("DEBUG: Log saved!");
+                    //System.out.println(" Log saved!");
                 } catch (Exception e) {
-                    System.err.println("DEBUG ERROR: Database save failed, but continuing file transfer.");
+                    //System.err.println("DEBUG ERROR: Database save failed, but continuing file transfer.");
                     e.printStackTrace();
                 }
-// -----------------------------
                 // -----------------------------
 
                 // 3. Forward to Recipient
-                System.out.println("DEBUG: Forwarding to " + recipient); // DEBUG PRINT
+                //System.out.println("DEBUG: Forwarding to " + recipient); // DEBUG PRINT
                 try {
 
                 if (recipient.equalsIgnoreCase("Global")) {
@@ -329,10 +319,10 @@ public class ClientHandler extends Thread {
                     if (tempFile != null && tempFile.exists()) tempFile.delete();
                 }
 
-                System.out.println("DEBUG: Cycle complete."); // DEBUG PRINT
+                //System.out.println("DEBUG: Cycle complete."); // DEBUG PRINT
             }
         } catch (SocketException | EOFException e) {
-            System.out.println("DEBUG: File system stopped for " + username + " (Disconnect)");
+            //System.out.println("DEBUG: File system stopped for " + username + " (Disconnect)");
 
         }catch (IOException e) {
             System.err.println("Error in file stream: " + e.getMessage());
@@ -359,30 +349,21 @@ public class ClientHandler extends Thread {
             try {
                 String[] parts = command.split(" ");
                 long msgId = Long.parseLong(parts[1]);
-
                 String type = (parts.length > 2) ? parts[2] : "REGULAR";
-
                 // Call the updated Database method
                 DatabaseManager.deleteMessageForMe(this.username, msgId, type);
 
             } catch (Exception e) { e.printStackTrace(); }
         }
-        // --- NEW COMMAND: DELETE FOR EVERYONE ---
-        // Inside ClientHandler.java -> clientCommands(...)
-
         else if (command.startsWith("/deleteAll")) {
             try {
                 long msgId = Long.parseLong(command.split(" ")[1]);
-
                 // 1. Delete in Database
                 String result = DatabaseManager.deleteMessageForEveryone(this.username, msgId);
-
                 if (result.equals("SUCCESS")) {
-                    // 2. BROADCAST REVOKE TO EVERYONE (The Fix)
                     // We send "REVOKE|123" to ALL connected users.
                     // Why all? Because we don't know exactly who has the message loaded.
                     // It is safer and simpler to tell everyone "If you have message #123, hide it."
-
                     String revokePacket = "REVOKE|" + msgId;
 
                     synchronized (clients) {
@@ -401,7 +382,6 @@ public class ClientHandler extends Thread {
                 }
             } catch (Exception e) { e.printStackTrace(); }
         }
-        // --- NEW COMMAND: CLEAR CHAT ---
         else if (command.startsWith("/clearChat")) {
             try {
                 String otherUser = command.split(" ", 2)[1];

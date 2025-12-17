@@ -421,3 +421,45 @@
     -fx-translate-x: 1px;
 }
 
+/* --- CUSTOM ALERT DIALOG --- */
+
+.vellum-dialog {
+    -fx-background-color: #525252; /* Main Dark Background */
+    -fx-font-family: 'Segoe UI', sans-serif;
+}
+
+/* Header (Top part) */
+.vellum-dialog > .header-panel {
+    -fx-background-color: #424242; /* Slightly darker header */
+    -fx-padding: 15px;
+}
+
+.vellum-dialog > .header-panel > .label {
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+/* Content (Body text) */
+.vellum-dialog > .content {
+    -fx-text-fill: #E0E0E0;
+    -fx-font-size: 14px;
+    -fx-padding: 15px;
+}
+.vellum-dialog > .content > .label {
+    -fx-text-fill: #E0E0E0;
+}
+
+/* Buttons inside Dialog */
+.vellum-dialog .button-bar .button {
+    -fx-background-color: #616161;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+    -fx-font-size: 12px;
+}
+
+.vellum-dialog .button-bar .button:hover {
+    -fx-background-color: #757575;
+}
+

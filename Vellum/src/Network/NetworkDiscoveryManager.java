@@ -3,8 +3,7 @@ import java.net.*;
 
 public class NetworkDiscoveryManager {
 
-    // ✅ Upgrade 1: Configuration ek jagah (No Magic Strings/Numbers)
-    private static final int DISCOVERY_PORT = 8888;
+    private static final int DISCOVERY_PORT = 2828;
     private static final String REQUEST_MSG = "DISCOVER_VELLUM_REQUEST";
     private static final String RESPONSE_MSG = "VELLUM_SERVER_HERE";
     private static final int TIMEOUT_MS = 2000;
@@ -12,16 +11,14 @@ public class NetworkDiscoveryManager {
     // Server ko control karne ke liye flag
     private static volatile boolean isServerRunning = false;
 
-    // ===========================
-    // 🖥️ SERVER SIDE (Service)
-    // ===========================
+
     public static void startServer() {
         if (isServerRunning) return; // Pehle se chal raha hai toh ignore karo
         isServerRunning = true;
 
-        // ✅ Upgrade 2: Threading (App Hang nahi hoga)
+        //Upgrade 2: Threading (App Hang nahi hoga)
         new Thread(() -> {
-            System.out.println("🟢 Server Service Started...");
+            System.out.println("Server Service Started...");
             try (DatagramSocket socket = new DatagramSocket(DISCOVERY_PORT, InetAddress.getByName("0.0.0.0"))) {
                 socket.setBroadcast(true);
 
@@ -30,14 +27,12 @@ public class NetworkDiscoveryManager {
                         byte[] recvBuf = new byte[15000];
                         DatagramPacket packet = new DatagramPacket(recvBuf, recvBuf.length);
 
-                        System.out.println("⏳ Server is waiting for packet..."); // <-- ADD THIS
+                        System.out.println("Server is waiting for packet..."); // <-- ADD THIS
                         socket.receive(packet); // Wait for packet
-                        System.out.println("📨 Packet Received!"); // <-- ADD THIS
-
                         String message = new String(packet.getData(), 0, packet.getLength(), "UTF-8").trim();
 
                         if (message.equals(REQUEST_MSG)) {
-                            System.out.println("👀 Request received from: " + packet.getAddress().getHostAddress());
+                            System.out.println("Request received from: " + packet.getAddress().getHostAddress());
 
                             byte[] sendData = RESPONSE_MSG.getBytes("UTF-8");
                             DatagramPacket sendPacket = new DatagramPacket(
@@ -46,11 +41,11 @@ public class NetworkDiscoveryManager {
                             socket.send(sendPacket);
                         }
                     } catch (IOException e) {
-                        System.err.println("⚠️ Packet Error: " + e.getMessage());
+                        System.err.println("Packet Error: " + e.getMessage());
                     }
                 }
             } catch (Exception e) {
-                System.err.println("❌ Server Error: " + e.getMessage());
+                System.err.println("Server Error: " + e.getMessage());
             } finally {
                 isServerRunning = false;
             }
@@ -59,14 +54,11 @@ public class NetworkDiscoveryManager {
 
     public static void stopServer() {
         isServerRunning = false;
-        System.out.println("🔴 Server Stopping...");
+        System.out.println("Server Stopping...");
     }
 
-    // ===========================
-    // 🔍 CLIENT SIDE (Discovery)
-    // ===========================
 
-    // ✅ Upgrade 3: Interface (Callback) - Result aane par code chalega
+    //Upgrade 3: Interface (Callback) - Result aane par code chalega
     public interface DiscoveryListener {
         void onServerFound(String ipAddress);
         void onScanFailed(String reason);
@@ -87,7 +79,7 @@ public class NetworkDiscoveryManager {
                         sendData, sendData.length, InetAddress.getByName("255.255.255.255"), DISCOVERY_PORT
                 );
                 socket.send(sendPacket);
-                System.out.println("📡 Broadcast sent, waiting for reply...");
+               // System.out.println("Broadcast sent, waiting for reply...");
 
                 // 2. Wait for Response
                 byte[] recvBuf = new byte[15000];

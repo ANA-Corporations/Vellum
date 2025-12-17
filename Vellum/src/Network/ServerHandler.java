@@ -38,7 +38,7 @@ public class ServerHandler extends Thread {
                         System.out.println(message);
                     }
                 } catch (IOException ignored) {
-                    System.out.println("[Server Disconnected]");
+                    System.out.println(" Server Disconnected ");
                 }
             }).start();
 
@@ -62,7 +62,6 @@ public class ServerHandler extends Thread {
                 // If message is a command, send as is.
                 // If it's chat, follow protocol: "Global:Message" or "User:Message"
                 if (message.isEmpty()) {
-                    System.out.println("Ignoring empty command/message.");
                     continue;
                 }
 

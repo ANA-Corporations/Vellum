@@ -3,12 +3,11 @@ import java.util.function.BiConsumer;
 
 public class FileHandler {
 
-    // ✅ NAYA sendFile METHOD (3 ARGUMENTS KE SAATH)
     public static void sendFile(File file, DataOutputStream output, BiConsumer<Long, Long> progressMonitor) throws IOException {
         try (FileInputStream fis = new FileInputStream(file)) {
             long totalSent = 0;
             long fileSize = file.length();
-            byte[] buffer = new byte[4196];
+            byte[] buffer = new byte[1048576];
             int bytesRead;
 
             while ((bytesRead = fis.read(buffer)) > 0) {
@@ -30,7 +29,7 @@ public class FileHandler {
         if (file.getParentFile() != null) file.getParentFile().mkdirs();
 
         try (FileOutputStream fos = new FileOutputStream(savePath)) {
-            byte[] buffer = new byte[4096];
+            byte[] buffer = new byte[1048576];
             long totalRead = 0;
             int read;
 

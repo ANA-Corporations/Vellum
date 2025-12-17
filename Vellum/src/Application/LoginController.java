@@ -24,17 +24,17 @@ public class LoginController {
     @FXML private javafx.scene.layout.StackPane root;
 
     private Client client;
-    String u;
-    String p;
+    String userName;
+    String password;
 
-    // Constants for Ports (Magic numbers avoid karne ke liye)
-    private static final int CHAT_PORT = 19239;
-    private static final int FILE_PORT = 5000;
+    // Constants for Ports
+    private static final int CHAT_PORT = 3939;
+    private static final int FILE_PORT = 2323;
 
     // Connect to server immediately when window opens
     @FXML
     public void initialize() {
-        // 1. Shuru mein controls disable kar do taaki user connect hone se pehle click na kare
+       //Controls disable krdya han
         toggleControls(true);
         loadingSpinner.setVisible(true);
         statusLabel.setText("Scanning for Server...");
@@ -42,8 +42,7 @@ public class LoginController {
 
         startNetworkScan();
 
-        // --- YE CODE ADD KAREIN (ENTER KEY LOGIC) ---
-
+        //Enter key Logic
         // 1. Agar User Field mein Enter dabaya:
         userField.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) {
@@ -70,20 +69,20 @@ public class LoginController {
 
     @FXML
     private void handleLogin() {
-        u = userField.getText().trim();
-        p = passField.getText().trim();
-        if(u.isEmpty() || p.isEmpty()) { statusLabel.setText("Fields cannot be empty"); return; }
+        userName = userField.getText().trim();
+        password = passField.getText().trim();
+        if(userName.isEmpty() || password.isEmpty()) { statusLabel.setText("Fields cannot be empty"); return; }
 
-        sendAuth("LOGIN", u, p);
+        sendAuth("LOGIN", userName, password);
     }
 
     @FXML
     private void handleRegister() {
-        u = userField.getText().trim();
-        p = passField.getText().trim();
-        if(u.isEmpty() || p.isEmpty()) { statusLabel.setText("Fields cannot be empty"); return; }
+        userName = userField.getText().trim();
+        password = passField.getText().trim();
+        if(userName.isEmpty() || password.isEmpty()) { statusLabel.setText("Fields cannot be empty"); return; }
 
-        sendAuth("REGISTER", u, p);
+        sendAuth("REGISTER",userName, password);
     }
 
     private void sendAuth(String type, String u, String p) {
@@ -146,7 +145,7 @@ public class LoginController {
                 javafx.scene.Parent chatRoot = loader.load();
 
                 ChatController chatCtrl = loader.getController();
-                chatCtrl.setAuthenticatedClient(client, username, p);
+                chatCtrl.setAuthenticatedClient(client, username, password);
 
                 Stage stage = (Stage) loginBtn.getScene().getWindow();
                 Scene chatScene = new Scene(chatRoot);
