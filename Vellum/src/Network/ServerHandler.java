@@ -38,7 +38,7 @@ public class ServerHandler extends Thread {
                         System.out.println(message);
                     }
                 } catch (IOException ignored) {
-                    System.out.println("[Server Disconnected]");
+                    System.out.println(" Server Disconnected ");
                 }
             }).start();
 

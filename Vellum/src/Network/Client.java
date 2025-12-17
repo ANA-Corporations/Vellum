@@ -84,22 +84,20 @@ public class Client {
         final String fileName = file.getName();
         final long totalSize = file.length();
 
-        // 1. Header (Recipient | Filename) bhejein
+        // 1. Header (Recipient | Filename)
         fileOutput.writeUTF(recipient + "|" + fileName);
         fileOutput.writeLong(totalSize);
 
-        // ✅ FIX: 'long' types hata dein, yaqeen karein ke woh 'sent' aur 'total' ko pehchanay
         FileHandler.sendFile(file, fileOutput, (sent, total) -> {
             if (progressListener != null) {
 
-                // Ab ye theek chalega
                 double percent = (double) sent / total;
 
                 progressListener.onProgress(fileName, percent);
             }
         });
 
-        // 3. Upload complete hone par progress bar/spinner ko reset karein (0.0 ya 1.0)
+
         if (progressListener != null) {
             // 0.0 bhejna progress bar ko hide kar dega, jaisa updateProgress method mein set hai
             progressListener.onProgress(fileName, 0.0);

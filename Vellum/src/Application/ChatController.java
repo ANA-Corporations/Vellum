@@ -27,7 +27,6 @@ import javafx.util.Duration;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ContextMenu;
-
 import javafx.geometry.Insets;
 import javafx.scene.layout.StackPane;
 import javafx.scene.effect.DropShadow;
@@ -39,51 +38,40 @@ public class ChatController {
     @FXML private ListView<String> usersList;
     @FXML private Button sendButton;
     @FXML private Button fileButton;
-    private Label downloadPercentageLabel;
     @FXML private HBox chatBarWrapper;
     @FXML Button leaveButton ;
-    // ✅ 1. DECLARATION CHECK KAREIN:
-    private Node originalFileButtonGraphic;
-
-    //variable for split pane
-    @FXML private SplitPane mainSplitPane;
-
-    //variable for chatLabel
-    @FXML private Label chatLabel;
-
-    //variable for left anchor pane
-    @FXML private AnchorPane sideBar;
-
-    //variable for right anchor pane
-    @FXML private AnchorPane chatArea;
-
-    private static final int CHAT_PORT = 19239;
-    private static final int FILE_PORT = 5000;
-    private Client client;
-    private String myUsername;
-    private boolean isLoggedIn = false;
-    private String myPassword;
-    // NEW: AI Mode Flags
-    private boolean isAiMode = false;
-    private boolean isGlobalMode = true; // By default hum Global mein honge
-    private ObservableList<MessageModel> aiHistory = FXCollections.observableArrayList();
+    @FXML private SplitPane mainSplitPane;//variable for split pane
+    @FXML private Label chatLabel;//variable for chatLabel
+    @FXML private AnchorPane sideBar; //variable for left anchor pane
+    @FXML private AnchorPane chatArea;//variable for right anchor pane
 
     // Stores the list of messages for every user you talk to
     private Map<String, ObservableList<MessageModel>> chatHistory = new HashMap<>();
+    private ObservableList<MessageModel> aiHistory = FXCollections.observableArrayList();
+    private static final int CHAT_PORT = 3939;
+    private static final int FILE_PORT = 2323;
+    private Client client;
+    private String myUsername;
+    private String myPassword;
+    private Node originalFileButtonGraphic;
+    private Label downloadPercentageLabel;
+    private boolean isLoggedIn = false;
+    private boolean isAiMode = false;
+    private boolean isGlobalMode = true; // By default hum Global mein honge
+
 
     @FXML
     public void initialize() {
 
         // 1. SETUP UI (Progress Bar - Hidden by default)
 
-        // ✅ NAYA: Download Percentage Label Setup (Hidden by default)
+        // NAYA: Download Percentage Label Setup (Hidden by default)
         downloadPercentageLabel = new Label("0%");
         downloadPercentageLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #2ECC71; -fx-font-weight: bold;");
         downloadPercentageLabel.setVisible(false);
 
         // 2. INIT CHAT MAPS
         chatHistory.put("Global", FXCollections.observableArrayList());
-        //usersList.getItems().add("Global");
         usersList.getSelectionModel().select(0);
         messageList.setItems(chatHistory.get("Global"));
 
@@ -108,14 +96,10 @@ public class ChatController {
             sendButton.setManaged(hasText);
         });
 
-        // if (mainSplitPane != null) {
-        //   mainSplitPane.setDividerPositions(0.35); // 35% List, 65% Chat
-        //}
         Platform.runLater(() -> {
             switchToGlobal();
 
-            // ✅ FIX 1: Jab sab load ho jaye, tab original graphic save karein
-            // Yeh line sirf isliye zaroori hai agar aapka fileButton FXML mein graphic rakhta hai.
+            //  Yeh line sirf isliye zaroori hai agar aapka fileButton FXML mein graphic rakhta hai.
             if (fileButton != null && originalFileButtonGraphic == null) {
                 originalFileButtonGraphic = fileButton.getGraphic();
             }
@@ -149,8 +133,7 @@ public class ChatController {
             e.printStackTrace();
         }
 
-// --- ULTIMATE WINDOW CLOSE HANDLER ---
-// 1. Define the logic to run when X is clicked
+        // 1. Define the logic to run when X is clicked
         javafx.event.EventHandler<javafx.stage.WindowEvent> closeHandler = event -> {
             if (client != null && isLoggedIn) {
                 try { client.sendMessage("/bye"); } catch (Exception e) {}
@@ -159,7 +142,7 @@ public class ChatController {
             System.exit(0);
         };
 
-// 2. Define how to attach it to the stage
+        // 2. Define how to attach it to the stage
         Runnable attachHandler = () -> {
             if (chatBarWrapper.getScene() != null && chatBarWrapper.getScene().getWindow() != null) {
                 javafx.stage.Stage stage = (javafx.stage.Stage) chatBarWrapper.getScene().getWindow();
@@ -167,9 +150,9 @@ public class ChatController {
             }
         };
 
-// 3. LOGIC TREE: Handle every possible state of the Window
+        // 3. LOGIC TREE: Handle every possible state of the Window
         if (chatBarWrapper.getScene() == null) {
-            // Case A: No Scene yet? Wait for Scene, then Wait for Window.
+
             chatBarWrapper.sceneProperty().addListener((obs, oldScene, newScene) -> {
                 if (newScene != null) {
                     if (newScene.getWindow() != null) {
@@ -268,6 +251,9 @@ public class ChatController {
                 }
                 if (!exists) {
                     chatHistory.get(chatKey).add(new MessageModel(id, hSender, hContent, hTime, isMe, hRawTime));
+                    if (chatKey.equals(getCurrentChatName())){
+                        scrollToBottom();
+                    }
                 }
 
                 // Add user to sidebar if missing
@@ -296,7 +282,7 @@ public class ChatController {
 
                 boolean isMe = hSender.equalsIgnoreCase(myUsername);
 
-                // --- FIX: DUPLICATE CHECK START ---
+                // ---: DUPLICATE CHECK START ---
                 boolean exists = false;
                 for (MessageModel m : aiHistory) {
                     // Check if this ID already exists in the list
@@ -342,7 +328,7 @@ public class ChatController {
                         // FORCE UI REFRESH (So the time updates visually)
                         messageList.refresh();
 
-                        System.out.println("DEBUG: Synced ID " + realId + " Time " + serverTime);
+                        //System.out.println("DEBUG: Synced ID " + realId + " Time " + serverTime);
                         break;
                     }
                 }
@@ -428,7 +414,7 @@ public class ChatController {
                 fileButton.setGraphic(null);
             }
 
-            fileButton.setText(""); // Ye line shayad jaruri nahi, depends on your CSS
+            fileButton.setText("");
             fileButton.setDisable(false);
             fileButton.setStyle(null); // Clear any custom style
             fileButton.getStyleClass().setAll("button","file-btn"); // Restore original style class
@@ -436,7 +422,7 @@ public class ChatController {
             // Percentage label chupao
             downloadPercentageLabel.setVisible(false);
         } else {
-            // --- 2. DOWNLOAD CHALU HAI ---
+            // --- 2. DOWNLOAD START HAI ---
 
             // Check karein kya button already spinner mein convert ho chuka hai?
             if (fileButton.getGraphic() == null || fileButton.getGraphic() != downloadPercentageLabel.getParent()) {
@@ -463,7 +449,7 @@ public class ChatController {
     private void sendMessage() {
         String text = inputField.getText().trim();
         if (text.isEmpty() || !isLoggedIn) return;
-        // --- NEW: AI MODE CHECK ---
+        // ---  AI MODE CHECK ---
         if (isAiMode) {
             try {
                 // Protocol: "Vellum AI:Message" -> ClientHandler intercepts this
@@ -476,7 +462,7 @@ public class ChatController {
             } catch (Exception e) {
                 aiHistory.add(new MessageModel("System", "Failed to reach AI.", "", false));
             }
-            return; // Stop here, don't run normal logic
+            return;
         }
         String currentChat ;
 
@@ -520,22 +506,6 @@ public class ChatController {
 
         if (selectedFile != null) {
             String currentChat = cleanUserName(usersList.getSelectionModel().getSelectedItem());
-
-//            // 1. Save Original State
-//            Node originalGraphic = fileButton.getGraphic();
-//            String originalText = fileButton.getText();
-//            String originalStyle = fileButton.getStyle();
-//
-//            // 2. USE THE CUSTOM SPINNER
-//            StackPane customSpinner = createCustomSpinner();
-//
-//            // 3. Apply to Button
-//            fileButton.setGraphic(customSpinner);
-//            fileButton.setText("");
-//            fileButton.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;");
-//            fileButton.setDisable(true);
-
-            // 4. Start Upload
             new Thread(() -> {
                 try {
                     client.sendFile(currentChat, selectedFile);
@@ -599,8 +569,6 @@ public class ChatController {
                 messageList.scrollTo(messageList.getItems().size() - 1);
             }
         });
-
-        // Loc: ChatController.java inside setupListViews()
 
         messageList.setCellFactory(list -> new ListCell<MessageModel>() {
             @Override
@@ -760,7 +728,6 @@ public class ChatController {
             addSystemMessage("Scanning for Vellum Server...");
             updateButtonState(false); // Button ko 'Reconnect' par rakho
             // 3. Use NetworkDiscoveryManager (Runs in its own background thread)
-            // 3. Use NetworkDiscoveryManager (Runs in its own background thread)
             NetworkDiscoveryManager.findServer(new NetworkDiscoveryManager.DiscoveryListener() {
 
                 // Jab server mil jaye
@@ -791,7 +758,7 @@ public class ChatController {
                             try {
                                 client.sendMessage("/list");
                             } catch (Exception ex) { }
-                            // ✅ SCROLL FIX FOR RECONNECT:
+                            // SCROLL FIX FOR RECONNECT:
                             // Doosra Platform.runLater() use karein taake messages add hone ka waqt mil jaye
                             Platform.runLater(() -> {
                                 int lastIndex = messageList.getItems().size() - 1;
@@ -1024,7 +991,7 @@ public class ChatController {
         rotate.play();
 
         // 5. Wrap in a Pane and return (Sirf ARC ko wrap karein)
-        // ✅ Note: Humne yahan StackPane(arc) return kiya hai. Percentage label bahar se add hoga.
+        //Note: Humne yahan StackPane(arc) return kiya hai. Percentage label bahar se add hoga.
 
         StackPane spinnerContainer = new StackPane(arc);
 
@@ -1072,55 +1039,95 @@ public class ChatController {
     }
 
     private void showDeleteDialog(MessageModel msg) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Delete Message");
-        alert.setHeaderText("Choose Delete Option");
-        alert.setContentText("This action cannot be undone.");
+        // LOCK 1: Force Run on UI Thread
+        Platform.runLater(() -> {
+            try {
+                Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+                alert.setTitle("Delete Message");
+                alert.setHeaderText("Are you sure?");
+                alert.setContentText("This action cannot be undone.");
 
-        ButtonType btnMe = new ButtonType("Delete for Me");
-        ButtonType btnCancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-        alert.getButtonTypes().setAll(btnMe, btnCancel);
+                // LOCK 2: Null Check for CSS (Crash se bachne ke liye)
+                DialogPane dialogPane = alert.getDialogPane();
+                java.net.URL cssURL = getClass().getResource("style.css");
 
-        long diff = System.currentTimeMillis() - msg.rawTimestamp;
-        long twoDaysInMillis = 48L * 60L * 60L * 1000L;
-
-        // Show "Delete for Everyone" button if I sent it and it's not too old
-        // AND if we are NOT in AI mode (since AI chats are private to you anyway)
-        if (msg.isSelf && diff < twoDaysInMillis && !isAiMode) {
-            ButtonType btnEveryone = new ButtonType("Delete for Everyone");
-            alert.getButtonTypes().add(1, btnEveryone);
-        }
-
-        alert.showAndWait().ifPresent(type -> {
-            if (type.getText().equals("Delete for Me")) {
-                // 1. Remove from UI immediately
-                messageList.getItems().remove(msg);
-
-                // 2. Send Command to Server
-                if (msg.id != -1) {
-                    try {
-                        // FIX: Check 'isAiMode' to send the correct delete type
-                        String deleteType = isAiMode ? "AI" : "REGULAR";
-                        client.sendMessage("/deleteMe " + msg.id + " " + deleteType);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-            else if (type.getText().equals("Delete for Everyone")) {
-                if (msg.id == -1) {
-                    addSystemMessage("Error: Please click 'Reconnect' to sync this message.");
+                if (cssURL != null) {
+                    dialogPane.getStylesheets().add(cssURL.toExternalForm());
+                    dialogPane.getStyleClass().add("vellum-dialog");
                 } else {
-                    try {
-                        // 1. Tell Server
-                        client.sendMessage("/deleteAll " + msg.id);
-
-                        // 2. Update UI (Don't remove, just replace text)
-                        msg.content = "🚫 This message was deleted";
-                        messageList.refresh();
-
-                    } catch (Exception e) { e.printStackTrace(); }
+                    System.out.println("⚠️ Warning: style.css not found for Dialog!");
                 }
+
+                // --- CUSTOM ICON (From Resources) ---
+                try {
+                    // 1. Image Load karein (Yahan "/logo.png" apni file ka naam likhein)
+                    // Make sure ye file 'resources' folder ke andar ho
+                    java.io.InputStream imageStream = getClass().getResourceAsStream("resources/images/logo.png");
+
+                    if (imageStream != null) {
+                        javafx.scene.image.ImageView icon = new javafx.scene.image.ImageView(new javafx.scene.image.Image(imageStream));
+
+                        // 2. Size Set karein (Bohot badi image dialog kharab kar degi)
+                        icon.setFitHeight(48);
+                        icon.setFitWidth(48);
+
+                        // 3. Dialog par set karein
+                        alert.setGraphic(icon);
+                    } else {
+                        System.out.println("Image not found");
+                        // Fallback: Agar image na mile to purana wala 'V' dikha do taake khali na lage
+                        alert.setGraphic(createAvatar("Vellum", 24));
+                    }
+                } catch (Exception e) {
+                    System.out.println("❌ Icon Error: " + e.getMessage());
+                }
+
+                // --- OWNER SETTING ---
+                if (chatBarWrapper.getScene() != null && chatBarWrapper.getScene().getWindow() != null) {
+                    alert.initOwner(chatBarWrapper.getScene().getWindow());
+                }
+
+                // --- BUTTONS ---
+                ButtonType btnMe = new ButtonType("Delete for Me");
+                ButtonType btnCancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+                alert.getButtonTypes().setAll(btnMe, btnCancel);
+
+                long diff = System.currentTimeMillis() - msg.rawTimestamp;
+                long twoDaysInMillis = 48L * 60L * 60L * 1000L;
+
+                if (msg.isSelf && diff < twoDaysInMillis && !isAiMode) {
+                    ButtonType btnEveryone = new ButtonType("Delete for Everyone");
+                    alert.getButtonTypes().add(1, btnEveryone);
+                }
+
+                // --- SHOW ---
+                alert.showAndWait().ifPresent(type -> {
+                    if (type.getText().equals("Delete for Me")) {
+                        messageList.getItems().remove(msg);
+                        if (msg.id != -1) {
+                            try {
+                                String deleteType = isAiMode ? "AI" : "REGULAR";
+                                client.sendMessage("/deleteMe " + msg.id + " " + deleteType);
+                            } catch (Exception e) { e.printStackTrace(); }
+                        }
+                    }
+                    else if (type.getText().equals("Delete for Everyone")) {
+                        if (msg.id == -1) {
+                            addSystemMessage("Error: Sync required.");
+                        } else {
+                            try {
+                                client.sendMessage("/deleteAll " + msg.id);
+                                msg.content = "🚫 This message was deleted";
+                                messageList.refresh();
+                            } catch (Exception e) { e.printStackTrace(); }
+                        }
+                    }
+                });
+
+            } catch (Exception e) {
+                // LOCK 3: Error Catching
+                System.err.println("❌ CRITICAL DIALOG ERROR:");
+                e.printStackTrace();
             }
         });
     }
@@ -1177,9 +1184,6 @@ public class ChatController {
         if (cleanName.equalsIgnoreCase("Global") ||
                 cleanName.equalsIgnoreCase("Vellum AI") ||
                 cleanName.equalsIgnoreCase("Private")) {
-
-            // --- THE WHITE GLASSY NEON LOOK --- ⚪✨
-
             // A. Letter Logic
             if (cleanName.equalsIgnoreCase("Global")) letter = "G";
             else if (cleanName.equalsIgnoreCase("Private")) letter = "P";
