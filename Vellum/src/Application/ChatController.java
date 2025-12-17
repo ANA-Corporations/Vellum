@@ -616,8 +616,8 @@ public class ChatController {
                     contentBox.setMaxWidth(350);
 
                     Text text = new Text(msg.content);
-                    text.setFill(Color.rgb(36,36,36));
-                    text.setStyle("-fx-font-size: 15px;");
+                    text.setFill(Color.rgb(219,219,219));
+                    text.setStyle("-fx-font-size: 15px; -fx-font-family:'Sans Serif';");
                     text.setWrappingWidth(330);
                     TextFlow textFlow = new TextFlow(text);
 
@@ -709,17 +709,26 @@ public class ChatController {
                         // --- RECEIVED MESSAGES (OTHERS) ---
                         row.setAlignment(Pos.CENTER_LEFT);
 
+                        // 1. Name Label Banao
                         Label nameLbl = new Label(msg.sender);
                         nameLbl.setStyle("-fx-text-fill: " + userColor + "; -fx-font-weight: bold; -fx-font-size: 12px;");
 
-                        VBox.setMargin(nameLbl, new Insets(0, 0, 0, 8));
+                        // Thora sa left margin taake naam bubble ki line me aye, bilkul kinare na ho
+                        VBox.setMargin(nameLbl, new Insets(0, 0, 2, 5));
 
+                        // 2. Content Box setup (Ab ismay Name add NAHI karna)
                         VBox.setMargin(textFlow, new Insets(3, 0, 0, 28));
-
                         contentBox.setPadding(new Insets(12, 25, 10, 10));
 
-                        contentBox.getChildren().addAll(nameLbl, textFlow, timeLbl);
-                        row.getChildren().addAll(stack, optionsBtn);
+                        // Sirf Text aur Time bubble ke andar rahenge
+                        contentBox.getChildren().addAll(textFlow, timeLbl);
+
+                        // 3. Grouping (Name Uper, Bubble Neechay)
+                        VBox messageGroup = new VBox(0); // Vertical box
+                        messageGroup.getChildren().addAll(nameLbl, stack); // Pehle naam, phir bubble
+
+                        // 4. Final Row Update
+                        row.getChildren().addAll(messageGroup, optionsBtn);
                     }
 
                     setGraphic(row);
