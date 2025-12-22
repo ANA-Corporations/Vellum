@@ -117,3 +117,9 @@ Vellum uses Ollama to power the AI assistant.
   
 ---
 *Developed with ❤️ by the Vellum Team.*
+## ⚠️ License & Usage
+This project is **Proprietary Software**.
+© 2025 Afnan Hassan , Muhammad Noor Ul Eman , Muhammad Afzal Khan. All Rights Reserved.
+
+You are welcome to view the code for educational purposes or to evaluate my skills. However, you may **not** use, modify, or distribute this code for commercial or private projects without permission. 
+See the [LICENSE](LICENSE) file for details.
