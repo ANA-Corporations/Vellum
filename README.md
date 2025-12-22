@@ -2,97 +2,118 @@
 
 ![Status](https://img.shields.io/badge/Status-Active-success)
 ![Java](https://img.shields.io/badge/Java-JDK_25-orange)
-![License](https://img.shields.io/badge/License-MIT-blue)
+![AI-Engine](https://img.shields.io/badge/AI_Engine-Ollama-blue)
 ![Award](https://img.shields.io/badge/Award-1st_Place_🏆-gold)
 
 > **Winner of the Computer Networks (Security/Networking) Competition (Score: 84/100)**
 
 ## 📖 Overview
-[cite_start]**Vellum** is a robust, multithreaded Java application designed to provide secure, real-time communication for local collaboration environments[cite: 5]. [cite_start]Unlike traditional chat apps, Vellum integrates **Raw Socket Programming**, **Binary Streams**, and an **Embedded AI Assistant** to create a seamless ecosystem[cite: 6].
-
-It bridges the gap between human collaboration and artificial intelligence, ensuring zero latency and high security without relying on third-party cloud servers.
+**Vellum** is a robust, multithreaded Java application designed to provide secure, real-time communication for local collaboration. It bridges the gap between human collaboration and artificial intelligence by integrating **Raw Socket Programming** and a local **Embedded AI Assistant**.
 
 ---
 
 ## ✨ Key Features
 
 ### 1. Real-Time Multithreaded Messaging ⚡
-* [cite_start]**Architecture:** Built on a custom thread-safe Server-Client model using Java Sockets (TCP)[cite: 9, 11].
-* [cite_start]**Zero Latency:** Handles multiple concurrent clients simultaneously for both **Global (Group)** and **Private (1-on-1)** chats[cite: 10].
+* **Architecture:** Built on a custom thread-safe Server-Client model using Java Sockets (TCP).
+* **Zero Latency:** Handles multiple concurrent clients simultaneously for both **Global (Group)** and **Private (1-on-1)** chats.
 
 ### 2. Vellum AI Assistant 🤖
-* [cite_start]**Integrated Intelligence:** A built-in LLM that interacts with users in real-time[cite: 19].
-* [cite_start]**Context Awareness:** Maintains conversation memory and answers technical queries directly within the chat interface[cite: 20].
+* **Integrated Intelligence:** A built-in LLM that interacts with users in real-time.
+* **Context Awareness:** Maintains conversation memory and answers technical queries directly within the chat interface.
 
 ### 3. Advanced Privacy & Control 🔒
-* [cite_start]**Delete for Me:** Removes messages from the local view and updates the database[cite: 24].
-* [cite_start]**Delete for Everyone:** Implements a custom **"Revoke Protocol"** that broadcasts a delete command to all connected clients, instantly removing the message from everyone's screen[cite: 25].
+* **Delete for Me:** Removes messages from the local view and updates the database.
+* **Delete for Everyone:** Implements a custom **"Revoke Protocol"** that broadcasts a delete command to all connected clients, instantly removing the message from everyone's screen.
 
 ### 4. Smart File Sharing 📂
-* [cite_start]**Unlimited Transfer:** Uses **Binary Stream Processing** to transfer documents and images seamlessly[cite: 13, 15].
-* [cite_start]**No Size Limits:** Currently supports file transfers of any size[cite: 16].
+* **Unlimited Transfer:** Uses **Binary Stream Processing** to transfer documents and images seamlessly.
+* **No Size Limits:** Currently supports file transfers of any size.
 
 ### 5. Auto-Network Discovery 📡
-* **One-Click Connect:** Eliminates manual IP entry. [cite_start]The client scans the local network using **UDP Packet Broadcasting** to automatically find the active Vellum Server[cite: 27, 28].
+* **One-Click Connect:** Eliminates manual IP entry. [cite_start]The client scans the local network using **UDP Packet Broadcasting** to automatically find the active Vellum Server.
 
 ### 6. Modern UI/UX 🎨
-* [cite_start]**Dark Mode:** Sleek `#525252` palette designed for prolonged usage[cite: 32].
-* [cite_start]**Dynamic Interface:** Custom-styled JavaFX alerts, neon-glow avatars, and responsive chat bubbles[cite: 33, 34].
+* **Dark Mode:** Sleek `#525252` palette designed for prolonged usage.
+* **Dynamic Interface:** Custom-styled JavaFX alerts, neon-glow avatars, and responsive chat bubbles.
 
 ---
-
 ## 📸 Screenshots
 
 | Login Screen | Global Chat |
 |:---:|:---:|
-| ![Login](path/to/login-screenshot.png) | ![Global Chat](path/to/global-chat-screenshot.png) |
+| ![Login](resources/to/login-screenshot.png) | ![Global Chat](path/to/global-chat-screenshot.png) |
 | *Secure Authentication* | *Real-time Group Messaging* |
 
 | AI Assistant | Private Chat |
 |:---:|:---:|
 | ![AI Chat](path/to/ai-chat-screenshot.png) | ![Private Chat](path/to/private-chat-screenshot.png) |
 | *Embedded Vellum AI* | *Secure 1-on-1 Messaging* |
-
 ---
 
-## 🛠️ Technical Stack
-* [cite_start]**Language:** Java (JDK 25) [cite: 36]
-* [cite_start]**Frontend:** JavaFX with CSS [cite: 37]
-* [cite_start]**Backend:** Custom Socket Server (TCP/UDP) [cite: 38]
-* [cite_start]**Database:** MySQL (File-based storage) [cite: 39]
-* [cite_start]**Architecture:** Client-Server Model [cite: 40]
+## ⚙️ Prerequisites
+Before running Vellum, ensure you have the following installed:
+
+1.  **Java Development Kit (JDK) 25** (or compatible version).
+2.  **MySQL Server** (for user data and chat logs).
+3.  **Ollama** (Required for the AI Assistant).
+    * *Vellum relies on Ollama to run the local LLM. Without this, the AI features will not work.*
 
 ---
 
 ## 🚀 Installation & Setup
 
-1.  **Clone the Repository**
+### 1. Database Setup
+* Ensure MySQL is running.
+* Import the `vellum_db.sql` file (found in the `/database` directory) into your MySQL server.
+* Update `src/DatabaseConnection.java` with your MySQL username and password.
+
+### 2. AI Engine Setup (Ollama)
+Vellum uses Ollama to power the AI assistant.
+1.  **Download Ollama:** Get it from [ollama.com](https://ollama.com).
+2.  **Pull the Model:** Open your terminal/command prompt and run the model used in Vellum (e.g., Llama3 or Mistral):
     ```bash
-    git clone [https://github.com/yourusername/vellum.git](https://github.com/yourusername/vellum.git)
+    ollama pull llama3
     ```
-2.  **Database Setup**
-    * Import the `vellum_db.sql` file provided in the `/database` folder into your MySQL server.
-    * Update the `DatabaseConnection.java` file with your credentials.
-3.  **Run the Server**
-    * Navigate to `src/Server` and run `ServerMain.java`.
-4.  **Run the Client**
-    * Navigate to `src/Client` and run `ClientMain.java`.
-    * *Note: You can run multiple instances of the client to test messaging.*
+    *(Note: Check `AIChatController.java` to see exactly which model string is being called, e.g., "llama3" or "mistral").*
+3.  **Start the Server:** Ensure Ollama is running in the background:
+    ```bash
+    ollama serve
+    ```
+
+### 3. Run the Application
+1.  **Clone the Repository:**
+    ```bash
+    git clone https://github.com/Afnan-Hassan-Yousafzai/Distributed-Session-Oriented-Exchange-System.git
+    ```
+2.  **Start the Server:**
+    * Navigate to `src/Network` and run `Server.java`.
+    * *The server will start listening for client connections.*
+3.  **Start the Client:**
+    * Navigate to `src/Application` and run `Main.java`.
+    * *You can launch multiple clients to test messaging.*
+
+---
+
+## 🛠️ Technical Stack
+* **Language:** Java (JDK 25)
+* **Frontend:** JavaFX with CSS (Dark Mode UI)
+* **Backend:** Custom TCP/UDP Sockets
+* **AI Backend:** Ollama API (Local LLM)
+* **Database:** MySQL
 
 ---
 
 ## 👥 The Team
-Vellum was brought to life by a dedicated team of student developers:
-
-* [cite_start]**Afnan Hassan** - *Socket Programmer & Backend Lead* [cite: 42, 44]
-* [cite_start]**Muhammad Noor Ul Eman** - *GUI Developer & Event Handler* [cite: 45, 47]
-* [cite_start]**Muhammad Afzal Khan** - *AI & Database Developer* [cite: 48, 50]
+* **Afnan Hassan** - *Socket Programmer & Backend Lead*
+* **Muhammad Noor Ul Eman** - *GUI Developer & Event Handler*
+* **Muhammad Afzal Khan** - *AI & Database Developer*
 
 ---
 
 ## 🏆 Achievements
 * **1st Place Winner** - Computer Networks Competition 2025.
 * **Score:** 84/100 (Judged by 4 industry experts).
-
+  
 ---
 *Developed with ❤️ by the Vellum Team.*
