@@ -5,8 +5,24 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-
-public class ClientHandler extends Thread {
+/**
+ * Handles the complete lifecycle of a single client connection on the server.
+ * <p>
+ * This class runs as a separate thread for every connected user and manages:
+ * <ul>
+ * <li><b>Authentication:</b> Handles Login and Registration requests.</li>
+ * <li><b>Session Management:</b> Maintains the user's online status in the static {@code clients} map.</li>
+ * <li><b>Message Routing:</b> Directs messages to their specific destination:
+ * <ul>
+ * <li><i>Global/Private Chat:</i> Routes standard messages to other connected clients.</li>
+ * <li><i>AI Chat:</i> Intercepts messages sent to "Vellum AI", queries the {@code OllamaService}, and returns the response.</li>
+ * </ul>
+ * </li>
+ * <li><b>File Relay:</b> Receives files from the sender, buffers them temporarily, and forwards them to the recipient(s).</li>
+ * <li><b>Command Processing:</b> Executes user commands like message deletion (`/deleteMe`, `/deleteAll`) and chat clearing.</li>
+ * </ul>
+ */
+public class  ClientHandler extends Thread {
     private final Socket cSocket;
     private final Socket fSocket;
     private String username;
@@ -18,16 +34,43 @@ public class ClientHandler extends Thread {
 
     // Thread-safe map of all connected clients
     public static Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
-
-    public ClientHandler(Socket socket, Socket fSocket) throws IOException {
-        this.cSocket = socket;
+    /**
+     * Initializes the client handler with dedicated sockets for Chat and File transfer.
+     *
+     * @param cSocket  The main socket used for text communication and commands.
+     * @param fSocket The secondary socket used exclusively for binary file transmission.
+     * @throws IOException If input/output streams cannot be created.
+     */
+    public ClientHandler(Socket cSocket, Socket fSocket) throws IOException {
+        this.cSocket = cSocket;
         this.fSocket = fSocket;
         chatInput = new DataInputStream(cSocket.getInputStream());
         chatOutput = new DataOutputStream(cSocket.getOutputStream());
         fileInput = new DataInputStream(fSocket.getInputStream());
         fileOutput = new DataOutputStream(fSocket.getOutputStream());
     }
-
+    /**
+     * The main execution loop of the client session.
+     * <p>
+     * This method follows a strict three-phase lifecycle:
+     * <ol>
+     * <li><b>Authentication Phase:</b> Loops until the user provides valid credentials (Login/Register).
+     * Upon success, it loads chat history (both Human and AI) and notifies the client.</li>
+     *
+     * <li><b>Online Setup:</b> Registers the user in the global {@code clients} map and broadcasts their arrival.</li>
+     *
+     * <li><b>Message Processing Loop:</b> Continuously listens for incoming packets.
+     * Logic is split based on the recipient:
+     * <ul>
+     * <li><i>Commands:</i> Intercepts messages starting with {@code /}.</li>
+     * <li><i>AI Requests:</i> If recipient is "Vellum AI", the server queries the AI service and
+     * sends back the answer without broadcasting to other users.</li>
+     * <li><i>Human Chat:</i> Saves the message to the database, generates a Sync ID,
+     * and routes the packet to the target user (or Global).</li>
+     * </ul>
+     * </li>
+     * </ol>
+     */
     @Override
     public void run() {
         try {
@@ -86,7 +129,6 @@ public class ClientHandler extends Thread {
                                     for (String histMsg : history) {
                                         chatOutput.writeUTF(histMsg);
                                     }
-                                    //new
                                 }
                                 List<String> aiHistory = DatabaseManager.getAIHistory(username);
                                 for (String aiMsg : aiHistory) {
@@ -132,8 +174,6 @@ public class ClientHandler extends Thread {
 
             // --- 3. MESSAGE LOOP ---
             while (true) {
-                // ... inside while(true) loop ...
-
                 String message = chatInput.readUTF();
                 String time = LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a"));
 
@@ -162,7 +202,7 @@ public class ClientHandler extends Thread {
                         // 1. Save User Question & Get ID
                         long questionId = DatabaseManager.saveAIMessage(username, msgBody, true);
 
-                        // 2. Send Sync ID AND TIME back to User (The Fix)
+                        // 2. Send Sync ID AND TIME back to User
                         chatOutput.writeUTF("MSG_SYNC|" + questionId + "|" + time);
 
                         // 3. Ask AI
@@ -180,10 +220,10 @@ public class ClientHandler extends Thread {
                         // 1. Save to DB & Get ID
                         long realId = DatabaseManager.saveMessage(username, recipient, msgBody);
 
-                        // 2. Send Sync ID (Keep this)
+                        // 2. Send Sync ID
                         chatOutput.writeUTF("MSG_SYNC|" + realId + "|" + time);
 
-                        // 3. Broadcast (UPDATE THIS PART)
+                        // 3. Broadcast
                         if (recipient.equalsIgnoreCase("Global")) {
                             // ADD realId to the packet
                             broadcastRaw("GLOBAL|" + realId + "|" + username + "|" + time + "|" + msgBody);
@@ -247,7 +287,20 @@ public class ClientHandler extends Thread {
             } catch (IOException e) {}
         }
     }
-
+    /**
+     * A dedicated background task that handles incoming file uploads from this client.
+     * <p>
+     * <b>Workflow:</b>
+     * <ol>
+     * <li>Reads the File Header (Recipient | Filename).</li>
+     * <li>Streams the file data to a temporary server-side file ({@code SERVER_TEMP_...}).</li>
+     * <li>Logs the transfer in the Database (Message log + File Metadata log).</li>
+     * <li>Forwards the temporary file to the intended recipient(s) immediately.</li>
+     * <li>Deletes the temporary file to free up server storage.</li>
+     * </ol>
+     * <p>
+     * If the header is invalid, logic attempts to skip bytes to realign the stream, ensuring the socket remains usable.
+     */
     private void handleFileStream() {
         try {
             while (true) {
@@ -288,7 +341,6 @@ public class ClientHandler extends Thread {
                 try {
                     //System.out.println("Attempting to save log to DB...");
                     // 1. Save a text notification so it appears in the chat history
-                    // (REMOVE the ', true' at the end)
                     DatabaseManager.saveMessage(username, recipient, "File sent: " + fileName);
 
                     // 2. Save the file metadata to the new 6th table
@@ -299,8 +351,6 @@ public class ClientHandler extends Thread {
                     //System.err.println("DEBUG ERROR: Database save failed, but continuing file transfer.");
                     e.printStackTrace();
                 }
-                // -----------------------------
-
                 // 3. Forward to Recipient
                 //System.out.println("DEBUG: Forwarding to " + recipient); // DEBUG PRINT
                 try {
@@ -330,7 +380,20 @@ public class ClientHandler extends Thread {
 
     }
 
-
+    /**
+     * Processes administrative commands sent by a standard user.
+     * Supported commands include:
+     * <ul>
+     * <li>{@code /bye}: Disconnects the session.</li>
+     * <li>{@code /list}: Requests an updated list of online users.</li>
+     * <li>{@code /deleteMe [ID]}: Marks a message as deleted for this specific user only.</li>
+     * <li>{@code /deleteAll [ID]}: Deletes a message for everyone and broadcasts a {@code REVOKE} packet.</li>
+     * <li>{@code /clearChat [User]}: Wipes local history (standard or AI).</li>
+     * </ul>
+     *
+     * @param command The raw command string received from the client.
+     * @throws IOException If the response cannot be sent.
+     */
     private void clientCommands(String command) throws IOException {
         if (command.equalsIgnoreCase("/bye")) {
             cSocket.close();
@@ -343,14 +406,13 @@ public class ClientHandler extends Thread {
             }
             chatOutput.writeUTF("SYSTEM|Server| |" + sentence.toString());
         }
-        // --- NEW COMMAND: DELETE FOR ME ---//new
-        // --- NEW COMMAND: DELETE FOR ME (UPDATED) ---
+        // --- NEW COMMAND: DELETE FOR ME ---
         else if (command.startsWith("/deleteMe")) {
             try {
                 String[] parts = command.split(" ");
                 long msgId = Long.parseLong(parts[1]);
                 String type = (parts.length > 2) ? parts[2] : "REGULAR";
-                // Call the updated Database method
+                // Call the  Database method
                 DatabaseManager.deleteMessageForMe(this.username, msgId, type);
 
             } catch (Exception e) { e.printStackTrace(); }
@@ -398,7 +460,14 @@ public class ClientHandler extends Thread {
             chatOutput.writeUTF("SYSTEM|Server| |Invalid Command");
         }
     }
-
+    /**
+     * Processes privileged commands available only to the "Server" admin account.
+     * <p>
+     * Currently supports {@code /remove [username]}, which forcibly disconnects a user
+     * and removes them from the active session map.
+     *
+     * @param command The raw command string.
+     */
     private void ServerCommands(String command) throws IOException {
         if (command.contains("/remove")) {
             String user = command.split(" ", 2)[1];
@@ -415,7 +484,16 @@ public class ClientHandler extends Thread {
             }
         }
     }
-
+    /**
+     * Pushes a file from the server (acting as a relay) to this specific client.
+     * <p>
+     * This method is called by <i>other</i> ClientHandler threads when their user wants
+     * to send a file to <i>this</i> user.
+     *
+     * @param senderName The username of the original sender.
+     * @param fileName   The original name of the file.
+     * @param file       The temporary file object stored on the server.
+     */
     public synchronized void sendFileToClient(String senderName, String fileName, File file) {
         try {
             this.fileOutput.writeUTF(senderName + "|" + fileName);
