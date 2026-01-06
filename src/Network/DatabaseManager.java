@@ -28,7 +28,7 @@ public class DatabaseManager {
     private static final String DB_NAME = "Vellum_DataBase";
     private static final String FULL_URL = BASE_URL + DB_NAME + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Karachi";
     private static final String USER = "root";
-    private static final String PASS = "root";
+    private static final String PASS = "Afnan";
 
     /**
      * Initializes the Database Infrastructure.
