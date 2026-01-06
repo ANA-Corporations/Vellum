@@ -1,6 +1,15 @@
 import java.io.IOException;
 import java.net.*;
-
+/**
+ * Manages automatic server discovery on the local network using UDP Broadcasting.
+ * <p>
+ * This class eliminates the need for users to manually enter IP addresses.
+ * It operates in two modes:
+ * <ul>
+ * <li><b>Server Mode:</b> Listens for broadcast packets and responds with its presence.</li>
+ * <li><b>Client Mode:</b> Broadcasts a search signal to the entire subnet and waits for the server to identify itself.</li>
+ * </ul>
+ */
 public class NetworkDiscoveryManager {
 
     private static final int DISCOVERY_PORT = 2828;
@@ -10,7 +19,14 @@ public class NetworkDiscoveryManager {
 
     // Server ko control karne ke liye flag
     private static volatile boolean isServerRunning = false;
-
+    /**
+     * Starts the UDP listener service on the Server.
+     * <p>
+     * This method spins up a background thread that binds to all available network interfaces
+     * (0.0.0.0) on port 2828. It continuously listens for the magic packet
+     * {@code "DISCOVER_VELLUM_REQUEST"}. When received, it replies directly to the
+     * sender's IP, effectively confirming the server's existence and address.
+     */
 
     public static void startServer() {
         if (isServerRunning) return; // Pehle se chal raha hai toh ignore karo
@@ -19,7 +35,7 @@ public class NetworkDiscoveryManager {
         //Upgrade 2: Threading (App Hang nahi hoga)
         new Thread(() -> {
             System.out.println("Server Service Started...");
-            try (DatagramSocket socket = new DatagramSocket(DISCOVERY_PORT, InetAddress.getByName("0.0.0.0"))) {
+            try (DatagramSocket socket = new  DatagramSocket(DISCOVERY_PORT, InetAddress.getByName("0.0.0.0"))) {
                 socket.setBroadcast(true);
 
                 while (isServerRunning) {
@@ -27,7 +43,7 @@ public class NetworkDiscoveryManager {
                         byte[] recvBuf = new byte[15000];
                         DatagramPacket packet = new DatagramPacket(recvBuf, recvBuf.length);
 
-                        System.out.println("Server is waiting for packet..."); // <-- ADD THIS
+                        System.out.println("Server is waiting for packet..."); 
                         socket.receive(packet); // Wait for packet
                         String message = new String(packet.getData(), 0, packet.getLength(), "UTF-8").trim();
 
@@ -51,19 +67,39 @@ public class NetworkDiscoveryManager {
             }
         }).start();
     }
+    /**
+     * Gracefully stops the discovery service.
+     * <p>
+     * Sets the internal {@code isServerRunning} flag to false, causing the listener loop
+     * to terminate after the next cycle or timeout.
+     */
 
-    public static void stopServer() {
-        isServerRunning = false;
-        System.out.println("Server Stopping...");
-    }
+//    public static void stopServer() {
+//        isServerRunning = false;
+//        System.out.println("Server Stopping...");
+//    }
 
-
+    /**
+     * Callback interface for handling asynchronous discovery results.
+     */
     //Upgrade 3: Interface (Callback) - Result aane par code chalega
     public interface DiscoveryListener {
         void onServerFound(String ipAddress);
         void onScanFailed(String reason);
     }
-
+    /**
+     * Initiates a scan for the Vellum Server on the local network.
+     * <p>
+     * <b>Workflow:</b>
+     * <ol>
+     * <li>Broadcasts a {@code "DISCOVER_VELLUM_REQUEST"} packet to {@code 255.255.255.255} (the whole subnet).</li>
+     * <li>Waits up to 2 seconds (defined by {@code TIMEOUT_MS}) for a valid response.</li>
+     * <li>If a server responds with {@code "VELLUM_SERVER_HERE"}, the {@code onServerFound} callback is triggered with the Server's IP.</li>
+     * <li>If the timeout expires or an error occurs, the {@code onScanFailed} callback is triggered.</li>
+     * </ol>
+     *
+     * @param listener The callback implementation to handle the success or failure of the scan.
+     */
     public static void findServer(DiscoveryListener listener) {
         new Thread(() -> {
             DatagramSocket socket = null;
