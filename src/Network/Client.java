@@ -1,8 +1,21 @@
 import java.net.*;
 import java.io.*;
-import java.util.function.BiConsumer;
 
 public class Client {
+
+    /**
+     * Manages the client-side networking logic for the application.
+     * <p>
+     * This class operates on a dual-socket architecture:
+     * <ul>
+     * <li><b>Chat Socket:</b> Handles command signaling and text communication.</li>
+     * <li><b>File Socket:</b> Dedicated channel for binary file transfers to prevent blocking chat traffic.</li>
+     * </ul>
+     * <p>
+     * It utilizes {@link MessageListener} and {@link ProgressListener} interfaces to decouple
+     * networking operations from the User Interface, allowing asynchronous updates.
+     */
+
     private Socket chatSocket;
     private Socket fileSocket;
     private DataInputStream chatInput;
@@ -12,25 +25,66 @@ public class Client {
 
     private static final String DOWNLOAD_DIR = System.getProperty("user.home") + "/Downloads/";
 
+    /**
+     * Functional interface for handling incoming text messages or system notifications.
+     */
     public interface MessageListener { void onMessage(String msg); }
-    // NEW: Interface for progress
-    public interface ProgressListener { void onProgress(String fileName, double percent); }
+    // Interface for progress
+    /**
+     * Functional interface for tracking file transfer progress.
+     */
+    public interface ProgressListener {
+        /**
+         * Called when bytes are transferred.
+         * @param fileName The name of the file being transferred.
+         * @param percent  The completion percentage (0.0 to 1.0).
+         */
+        void onProgress(String fileName, double percent);
+    }
 
     private MessageListener messageListener;
     private ProgressListener progressListener;
-
+    /**
+     * Initializes the client with specific UI callbacks.
+     *
+     * @param msgListener  Callback to handle incoming chat messages.
+     * @param progListener Callback to handle file transfer progress bars.
+     */
     public Client(MessageListener msgListener, ProgressListener progListener) {
         this.messageListener = msgListener;
         this.progressListener = progListener;
     }
     // Add this setter so we can switch listeners after Login is finished
+    /**
+     * Updates the message listener (useful for switching between Login UI and Chat UI).
+     * @param newMessageListener The new listener implementation.
+     */
     public void setMessageListener(MessageListener newMessageListener) {
         this.messageListener = newMessageListener;
     }
+    /**
+     * Updates the progress listener.
+     * @param progressListener The new listener implementation.
+     */
     public void setProgressListener(ProgressListener progressListener) {
         this.progressListener = progressListener;
     }
-
+    /**
+     * Establishes connections to the server and starts listener threads.
+     * <p>
+     * This method performs the following:
+     * <ol>
+     * <li>Connects the Chat and File sockets to the specified IP and ports.</li>
+     * <li>Spawns a <b>Chat Thread</b> that continuously listens for incoming UTF messages.</li>
+     * <li>Spawns a <b>File Thread</b> that listens for incoming file headers, initiates downloads
+     * to the user's "Downloads" directory, and reports progress.</li>
+     * </ol>
+     *
+     * @param ip    The server IP address.
+     * @param cPort The Chat port.
+     * @param fPort The File port.
+     * @throws IOException If the connection cannot be established.
+     */
     public void connect(String ip, int cPort, int fPort) throws IOException {
         chatSocket = new Socket(ip, cPort);
         chatInput = new DataInputStream(chatSocket.getInputStream());
@@ -74,12 +128,32 @@ public class Client {
             } catch (IOException e) { }
         }).start();
     }
+    /**
+     * Transmits a text message or command to the server via the Chat socket.
+     *
+     * @param msg The protocol-formatted message string.
+     * @throws IOException If the output stream is disconnected or fails.
+     */
 
     public void sendMessage(String msg) throws IOException {
         chatOutput.writeUTF(msg);
         chatOutput.flush();
     }
-
+    /**
+     * Uploads a file to the server for a specific recipient.
+     * <p>
+     * This method is {@code synchronized} to ensure that file streams do not overlap
+     * if multiple uploads are triggered simultaneously. It follows the protocol:
+     * <ol>
+     * <li>Send Header: {@code Recipient|Filename}</li>
+     * <li>Send File Size: {@code long}</li>
+     * <li>Stream Binary Data (using {@link FileHandler}).</li>
+     * </ol>
+     *
+     * @param recipient The username of the target recipient (or "Global").
+     * @param file      The {@link File} object to upload.
+     * @throws IOException If the file cannot be read or the socket connection fails.
+     */
     public synchronized void sendFile(String recipient, File file) throws IOException {
         final String fileName = file.getName();
         final long totalSize = file.length();
@@ -105,8 +179,9 @@ public class Client {
 
        }
     /**
-     * Checks if the client currently holds an active connection to the server.
-     * @return true if both chat and file sockets are connected and not closed.
+     * Verifies if the client currently holds an active connection to the server.
+     *
+     * @return {@code true} if the Chat socket is initialized, connected, and currently open; {@code false} otherwise.
      */
     public boolean isConnected() {
         // Agar chatSocket null nahi hai AUR woh connected hai AUR band nahi hua hai

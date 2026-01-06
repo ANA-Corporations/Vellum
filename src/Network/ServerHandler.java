@@ -1,17 +1,56 @@
 import java.io.*;
 import java.net.*;
-
+/**
+ * A dedicated thread that acts as a local client interface for the Server Administrator.
+ * <p>
+ * This handler connects back to the server's own ports (Chat and File) to create a
+ * special session for the "Server" user. It allows the administrator to:
+ * <ul>
+ * <li>Send administrative commands (starting with {@code /}) directly from the console.</li>
+ * <li>Broadcast messages to "Global" chat or specific users.</li>
+ * <li>Monitor incoming chat traffic in the console logs.</li>
+ * </ul>
+ * <p>
+ * Unlike standard clients, this handler is configured to <b>ignore</b> incoming file transfers
+ * (consuming and deleting them) to prevent server storage bloat from global broadcasts.
+ */
 public class ServerHandler extends Thread {
     private String serverAddress;
     private int cPort;
     private int fPort;
-
+    /**
+     * Initializes the ServerHandler with the target connection details.
+     *
+     * @param serverAddress The IP address to connect to (typically localhost/127.0.0.1).
+     * @param cPort         The port number used for the Chat service.
+     * @param fPort         The port number used for the File transfer service.
+     */
     public ServerHandler(String serverAddress, int cPort, int fPort) {
         this.serverAddress = serverAddress;
         this.cPort = cPort;
         this.fPort = fPort;
     }
-
+    /**
+     * Executes the main logic for the Server-side client session.
+     * <p>
+     * This method performs the following lifecycle operations:
+     * <ol>
+     * <li><b>Connection & Handshake:</b> Establishes socket connections and performs
+     * an automatic login using the reserved "Server" credentials (`AUTH|LOGIN|Server|root`).</li>
+     *
+     * <li><b>Asynchronous Listening:</b> Spawns two background threads:
+     * <ul>
+     * <li><i>Chat Listener:</i> Prints all incoming messages to the system console.</li>
+     * <li><i>File Listener:</i> Reads file headers but discards the binary data
+     * (saves to a junk file and deletes it) to keep the stream synchronized without saving content.</li>
+     * </ul>
+     * </li>
+     *
+     * <li><b>Command Processing Loop:</b> Enters a blocking loop reading from {@code System.in}.
+     * It parses console input to distinguish between raw commands (prefixed with {@code /})
+     * and standard chat messages (defaulting to "Global" scope if no recipient is specified).</li>
+     * </ol>
+     */
     @Override
     public void run() {
         try (Socket chatSocket = new Socket(serverAddress, cPort);
@@ -19,12 +58,11 @@ public class ServerHandler extends Thread {
              DataInputStream chatInput = new DataInputStream(chatSocket.getInputStream());
              DataOutputStream chatOutput = new DataOutputStream(chatSocket.getOutputStream());
              DataInputStream fileInput = new DataInputStream(fileSocket.getInputStream());
-             DataOutputStream fileOutput = new DataOutputStream(fileSocket.getOutputStream());
+             //DataOutputStream fileOutput = new DataOutputStream(fileSocket.getOutputStream());
              BufferedReader systemInput = new BufferedReader(new InputStreamReader(System.in))) {
 
             // --- 1. PERFORM AUTO-LOGIN ---
             // Send the new Protocol Command: AUTH | TYPE | USERNAME | PASSWORD
-            // We use "root" as a dummy password since ClientHandler now bypasses DB for "Server"
             chatOutput.writeUTF("AUTH|LOGIN|Server|root");
             chatOutput.flush();
 
@@ -34,7 +72,6 @@ public class ServerHandler extends Thread {
                 try {
                     while (true) {
                         String message = chatInput.readUTF();
-                        // REMOVED THE FILTER so you can see "LOGIN_SUCCESS"
                         System.out.println(message);
                     }
                 } catch (IOException ignored) {
