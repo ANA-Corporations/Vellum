@@ -8,7 +8,21 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-
+/**
+ * Provides an interface to the local Ollama AI backend.
+ * <p>
+ * This service manages the interaction with a locally hosted Large Language Model (LLM),
+ * specifically configured to run 'llama3.2:1b'. It maintains context-aware conversations
+ * by storing chat history for each user in memory.
+ * <p>
+ * <b>Key Features:</b>
+ * <ul>
+ * <li><b>Persona Injection:</b> Automatically injects a "System Prompt" that defines the AI's
+ * personality (Vellum AI) and behavioral rules (e.g., playful roasting).</li>
+ * <li><b>Context Retention:</b> Keeps track of the conversation history per username so the AI remembers previous messages.</li>
+ * <li><b>Creator Knowledge:</b> Hardcoded knowledge base about the project's developers (Afzal, Afnan, Noor Ul Eman, Noor).</li>
+ * </ul>
+ */
 public class OllamaService {
 
     private static final String OLLAMA_API = "http://localhost:11434/api/chat";
@@ -16,7 +30,23 @@ public class OllamaService {
 
     // Store chat history: Map<Username, JSONArray of messages>
     private static final Map<String, JSONArray> contextMap = new HashMap<>();
-
+    /**
+     * Sends a user prompt to the Ollama API and retrieves the AI's response.
+     * <p>
+     * This method orchestrates the full request cycle:
+     * <ol>
+     * <li><b>History Retrieval:</b> Fetches or initializes the conversation history for the specific user.</li>
+     * <li><b>System Prompting:</b> If this is a new session, it inserts the "System Role" defining
+     * Vellum AI's witty personality and respect for the creators.</li>
+     * <li><b>Payload Construction:</b> Formats the history into the JSON structure expected by the Ollama API.</li>
+     * <li><b>Network Request:</b> POSTs the data to `http://localhost:11434/api/chat`.</li>
+     * <li><b>Response Parsing:</b> Extracts the text content from the JSON response and updates the history.</li>
+     * </ol>
+     *
+     * @param username    The unique identifier for the user (used for context mapping).
+     * @param userMessage The actual text message sent by the user.
+     * @return The text response from the AI, or an error message if the Ollama service is offline.
+     */
     public static String askAI(String username, String userMessage) {
         try {
             // 1. Get or Init History
