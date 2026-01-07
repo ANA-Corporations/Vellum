@@ -31,7 +31,7 @@
 * **No Size Limits:** Currently supports file transfers of any size.
 
 ### 5. Auto-Network Discovery 📡
-* **One-Click Connect:** Eliminates manual IP entry. [cite_start]The client scans the local network using **UDP Packet Broadcasting** to automatically find the active Vellum Server.
+* **One-Click Connect:** Eliminates manual IP entry.The client scans the local network using **UDP Packet Broadcasting** to automatically find the active Vellum Server.
 
 ### 6. Modern UI/UX 🎨
 * **Dark Mode:** Sleek `#525252` palette designed for prolonged usage.
@@ -42,13 +42,18 @@
 
 | Login Screen | Global Chat |
 |:---:|:---:|
-| ![Login](resources/to/login-screenshot.png) | ![Global Chat](path/to/global-chat-screenshot.png) |
+| ![Login](ScreenShots/Login.png) | ![Global Chat](ScreenShots/GlobalChat.png) |
 | *Secure Authentication* | *Real-time Group Messaging* |
 
 | AI Assistant | Private Chat |
 |:---:|:---:|
-| ![AI Chat](path/to/ai-chat-screenshot.png) | ![Private Chat](path/to/private-chat-screenshot.png) |
+| ![AI Chat](ScreenShots/AI.png) | ![Private Chat](ScreenShots/Private.png) |
 | *Embedded Vellum AI* | *Secure 1-on-1 Messaging* |
+
+| Class Diagram |
+|:------:|
+| ![Class Daigram](ScreenShots/UML.drawio.svg) |
+| *UML Diagram (Farward Engineering)* |
 ---
 
 ## ⚙️ Prerequisites
@@ -71,11 +76,10 @@ Before running Vellum, ensure you have the following installed:
 ### 2. AI Engine Setup (Ollama)
 Vellum uses Ollama to power the AI assistant.
 1.  **Download Ollama:** Get it from [ollama.com](https://ollama.com).
-2.  **Pull the Model:** Open your terminal/command prompt and run the model used in Vellum (e.g., Llama3 or Mistral):
+2.  **Pull the Model:** Open your terminal/command prompt and run the model used in Vellum :
     ```bash
-    ollama pull llama3
+    ollama pull llama3.2:3b
     ```
-    *(Note: Check `AIChatController.java` to see exactly which model string is being called, e.g., "llama3" or "mistral").*
 3.  **Start the Server:** Ensure Ollama is running in the background:
     ```bash
     ollama serve
