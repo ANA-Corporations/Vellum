@@ -53,7 +53,7 @@
 | Class Diagram |
 |:------:|
 | ![Class Daigram](ScreenShots/UML.drawio.svg) |
-| *UML Diagram (Farward Engineering)* |
+| *UML Diagram (Forward Engineering)* |
 ---
 
 ## ⚙️ Prerequisites
