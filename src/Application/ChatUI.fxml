@@ -97,7 +97,7 @@
 
         <AnchorPane styleClass="split-wrapper" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="70.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="55.0">
             <children>
-                <SplitPane fx:id="mainSplitPane" dividerPositions="0.34929757343550455" style="-fx-background-color: #808080;" styleClass="split-wrapper" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                <SplitPane fx:id="mainSplitPane" dividerPositions="0.34929757343550455" style="-fx-background-color: #696969;" styleClass="split-wrapper" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                     <items>
 
                         <AnchorPane fx:id="sideBar" maxWidth="250.0" minWidth="200.0" style="-fx-background-color: #525252;" styleClass="left-anchor-pane">
