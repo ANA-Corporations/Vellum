@@ -31,6 +31,13 @@ import javafx.geometry.Insets;
 import javafx.scene.layout.StackPane;
 import javafx.scene.effect.DropShadow;
 
+/**
+ * Controller class for the main Chat Interface of the Vellum Application.
+ * This class manages the UI lifecycle, handles network events (sending/receiving messages),
+ * manages chat history (Global, Private, AI), and handles file transfers.
+ * It interacts directly with the {@link Client} class for network operations.
+ */
+
 public class ChatController {
 
     @FXML private ListView<MessageModel> messageList;
@@ -60,12 +67,18 @@ public class ChatController {
     private boolean isGlobalMode = true; // By default hum Global mein honge
 
 
+    /**
+     * Initializes the controller class.
+     * This method is automatically called after the fxml file has been loaded.
+     * It sets up the initial UI state, listeners, and data structures.
+     */
+
     @FXML
     public void initialize() {
 
         // 1. SETUP UI (Progress Bar - Hidden by default)
 
-        // NAYA: Download Percentage Label Setup (Hidden by default)
+        //Download Percentage Label Setup (Hidden by default)
         downloadPercentageLabel = new Label("0%");
         downloadPercentageLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #2ECC71; -fx-font-weight: bold;");
         downloadPercentageLabel.setVisible(false);
@@ -107,7 +120,12 @@ public class ChatController {
     }
 
     /**
-     * CALLED BY LOGINCONTROLLER: Receives the active connection and username.
+     * Configures the controller with the authenticated client and user details.
+     * This is typically called from the LoginController upon successful authentication.
+     *
+     * @param activeClient The active network client connected to the server.
+     * @param username     The username of the current user.
+     * @param password     The password of the current user (stored for reconnection).
      */
     public void setAuthenticatedClient(Client activeClient, String username,String password) {
         this.client = activeClient;
@@ -178,7 +196,13 @@ public class ChatController {
 
     }
 
-    // --- MESSAGE HANDLER ---
+    /**
+     * Processes incoming raw messages from the server.
+     * Parses the protocol (e.g., GLOBAL, PRIVATE, HISTORY, REVOKE) and updates
+     * the appropriate data models and UI components.
+     *
+     * @param rawMessage The pipe-delimited string received from the server.
+     */
     private void handleIncomingMessage(String rawMessage) {
         // 1. Split by 7 to handle all fields (ID, Recipient, etc.)
         String[] parts = rawMessage.split("\\|", 7);
@@ -361,6 +385,12 @@ public class ChatController {
         }
     }
 
+    /**
+     * Handles system-level commands received from the server (e.g., USER_LIST, USER_JOIN).
+     *
+     * @param command The system command string.
+     */
+
     private void handleSystemCommand(String command) {
         if (command.startsWith("USER_LIST:")) {
             String[] users = command.substring("USER_LIST:".length()).split(",");
@@ -379,7 +409,12 @@ public class ChatController {
         }
     }
 
-    // --- UI UPDATES ---
+    /**
+     * Updates the user list displayed in the sidebar.
+     * Ensures "Global" is not added as a user and "You" is appended at the bottom.
+     *
+     * @param users Array of usernames received from the server.
+     */
     private void updateUserList(String[] users) {
         String selected = usersList.getSelectionModel().getSelectedItem();
         usersList.getItems().clear();
@@ -400,6 +435,14 @@ public class ChatController {
             usersList.getSelectionModel().clearSelection();
         }
     }
+
+    /**
+     * Updates the UI to reflect file download/upload progress.
+     * Manages the spinner animation on the file button.
+     *
+     * @param fileName The name of the file being transferred.
+     * @param percent  The completion percentage (0.0 to 1.0).
+     */
 
     private void updateProgress(String fileName, double percent) {
         if (percent <= 0.0 || percent >= 1.0) {
@@ -444,7 +487,10 @@ public class ChatController {
         }
     }
 
-    // --- SENDING ACTIONS ---
+    /**
+     * Sends the text currently in the input field to the selected recipient (Global, Private, or AI).
+     * Constructs the appropriate protocol message and sends it via the client.
+     */
     @FXML
     private void sendMessage() {
         String text = inputField.getText().trim();
@@ -499,6 +545,11 @@ public class ChatController {
         }
     }
 
+    /**
+     * Opens a file chooser dialog and initiates a file transfer to the selected user.
+     * executed on a separate thread to avoid freezing the UI.
+     */
+
     @FXML
     private void sendFileAction() {
         FileChooser fileChooser = new FileChooser();
@@ -517,12 +568,25 @@ public class ChatController {
         }
     }
 
-    // --- HELPERS ---
+    /**
+     * Utilities method to clean up the username string.
+     * Removes "(You)" and trims whitespace.
+     *
+     * @param raw The raw username string from the UI.
+     * @return The clean username.
+     */
     private String cleanUserName(String raw) {
         if (raw == null) return "Global";
         if (raw.contains(" (You)")) return myUsername;
         return raw.trim();
     }
+
+    /**
+     * Adds a message model to the appropriate chat history list and scrolls the view if necessary.
+     *
+     * @param chatKey The key identifying the chat (e.g., "Global" or a username).
+     * @param msg     The MessageModel object to add.
+     */
 
     private void addMessageToChat(String chatKey, MessageModel msg) {
         if (!chatHistory.containsKey(chatKey)) {
@@ -543,6 +607,12 @@ public class ChatController {
         }
     }
 
+    /**
+     * Adds a local system message to the current chat view.
+     *
+     * @param text The system message text.
+     */
+
     private void addSystemMessage(String text) {
         // System messages usually go to Global, or the current view
         String viewing = cleanUserName(usersList.getSelectionModel().getSelectedItem());
@@ -551,6 +621,11 @@ public class ChatController {
             messageList.getItems().add(new MessageModel("System", text, "", false));
         }
     }
+
+    /**
+     * Configures the ListViews with custom CellFactories.
+     * Handles the rendering of message bubbles, user avatars, and context menus.
+     */
 
     private void setupListViews() {
         // 1. Switching Chats Listener
@@ -711,6 +786,13 @@ public class ChatController {
             if (event.getCode() == KeyCode.ENTER) { event.consume(); sendMessage(); }
         });
     }
+
+    /**
+     * Toggles the connection state of the application.
+     * If connected, it initiates a disconnect logic.
+     * If disconnected, it triggers a network discovery scan to find the server.
+     */
+
     @FXML
     private void handleConnectionToggle() {
         if (isLoggedIn) {
@@ -793,7 +875,11 @@ public class ChatController {
         }
     }
 
-    //this is helper method for handleConnectionToggle
+    /**
+     * Updates the visual state of the Connect/Disconnect button.
+     *
+     * @param connected True if currently connected, false otherwise.
+     */
     private void updateButtonState(boolean connected) {
         leaveButton.getStyleClass().clear(); // Purani classes saaf karo
 
@@ -808,6 +894,10 @@ public class ChatController {
         }
     }
 
+    /**
+     * Switches the UI and logic to AI Chat Mode.
+     * Updates the sidebar visualization and loads AI history.
+     */
 
     @FXML
     private void switchToAI() {
@@ -848,7 +938,10 @@ public class ChatController {
     }
 
 
-    //this code is added for global button
+    /**
+     * Switches the UI and logic to Global Chat Mode.
+     * Hides the sidebar and loads global history.
+     */
     @FXML
     private void switchToGlobal() {
         // 1. AI Mode off
@@ -880,7 +973,10 @@ public class ChatController {
 
     }
 
-    //code added for private button
+    /**
+     * Switches the UI to Private Chat selection mode.
+     * Reveals the sidebar so the user can select a recipient.
+     */
     @FXML
     private void switchToPrivate() {
         // 1. AI Mode off karo
@@ -908,6 +1004,13 @@ public class ChatController {
     }
 
 
+    /**
+     * Deterministically picks a color for a user based on their username.
+     * Ensures the same user always gets the same color.
+     *
+     * @param username The username to colorize.
+     * @return A hex color string from the predefined palette.
+     */
 
     private String getUserColor(String username) {
         // Vellum Dark Theme Palette (Designed for #525252 Background)
@@ -970,7 +1073,12 @@ public class ChatController {
     }
 
 
-    // Helper to create a custom NEON spinner
+    /**
+     * Creates a custom animated spinning loader using JavaFX Shapes.
+     * Used for the file transfer button.
+     *
+     * @return A StackPane containing the animated arc.
+     */
     private StackPane createCustomSpinner() {
         // 1. Create a partial circle (Arc)
         Arc arc = new Arc();
@@ -1009,7 +1117,11 @@ public class ChatController {
         spinnerContainer.setPrefSize(50, 50);
         return spinnerContainer;
     }
-    //new
+
+    /**
+     * Clears the chat history for the currently selected conversation.
+     * Sends a command to the server to delete history from the database as well.
+     */
     @FXML
     private void handleClearChatAction() {
         if (!isLoggedIn) return;
@@ -1046,6 +1158,13 @@ public class ChatController {
             e.printStackTrace();
         }
     }
+
+    /**
+     * Shows a confirmation dialog to delete a specific message.
+     * Handles logic for "Delete for Me" vs "Delete for Everyone".
+     *
+     * @param msg The message model to be deleted.
+     */
 
     private void showDeleteDialog(MessageModel msg) {
         // LOCK 1: Force Run on UI Thread
@@ -1141,6 +1260,9 @@ public class ChatController {
         });
     }
 
+    /**
+     * Configures the user list CellFactory to display avatars next to names.
+     */
     private void setupUserListRendering() {
         usersList.setCellFactory(param -> new ListCell<String>() {
             private HBox hbox = new HBox(12); // Spacing
@@ -1176,7 +1298,13 @@ public class ChatController {
         });
     }
 
-
+    /**
+     * Generates a circular avatar with the user's initial.
+     *
+     * @param username The name to generate the avatar for.
+     * @param radius   The size of the avatar circle.
+     * @return A StackPane containing the styled avatar.
+     */
     private StackPane createAvatar(String username, int radius) {
         StackPane container = new StackPane();
         javafx.scene.shape.Circle circle = new javafx.scene.shape.Circle(radius);
@@ -1240,6 +1368,12 @@ public class ChatController {
         return container;
     }
 
+
+    /**
+     * Updates the top header icon (Global/AI/Private) dynamically.
+     *
+     * @param name The name of the mode or user to display in the header.
+     */
     private void updateHeaderIcon(String name) {
         // Radius 22 (Header ke liye thoda bada)
         StackPane newIcon = createAvatar(name, 22);
@@ -1262,7 +1396,11 @@ public class ChatController {
         });
     }
 
-    // --- HELPER TO GET CURRENT TARGET ---
+    /**
+     * Determines the currently active chat context.
+     *
+     * @return "Vellum AI", "Global", or the username of the selected private chat.
+     */
     private String getCurrentChatName() {
         if (isAiMode) return "Vellum AI";
         if (isGlobalMode) return "Global";
