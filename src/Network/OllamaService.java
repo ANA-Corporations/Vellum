@@ -26,7 +26,7 @@ import java.util.Map;
 public class OllamaService {
 
     private static final String OLLAMA_API = "http://localhost:11434/api/chat";
-    private static final String MODEL = "llama3.2:1b";
+    private static final String MODEL = "llama3.2:3b";
 
     // Store chat history: Map<Username, JSONArray of messages>
     private static final Map<String, JSONArray> contextMap = new HashMap<>();
