@@ -1,53 +1,129 @@
-# Vellum
+# VELLUM: Intelligent Secure Communication Ecosystem
 
-**A JavaFX messaging system for local networks**  
-First place · Computer Networks Competition 2025 · 84/100
+![Status](https://img.shields.io/badge/Status-Active-success)
+![Java](https://img.shields.io/badge/Java-JDK_25-orange)
+![AI-Engine](https://img.shields.io/badge/AI_Engine-Ollama-blue)
+![Award](https://img.shields.io/badge/Award-1st_Place_🏆-gold)
 
-Vellum separates chat and file transfer into two TCP connections. Clients discover a server on the LAN, connect through a JavaFX interface and can direct questions to a local Ollama model. The server initializes its own MySQL tables at startup.
+> **Winner of the Computer Networks (Security/Networking) Competition (Score: 84/100)**
 
-## System map
+## 📖 Overview
+**Vellum** is a robust, multithreaded Java application designed to provide secure, real-time communication for local collaboration. It bridges the gap between human collaboration and artificial intelligence by integrating **Raw Socket Programming** and a local **Embedded AI Assistant**.
 
-```mermaid
-flowchart TD
-    A[JavaFX client] -->|UDP 2828| B[Network discovery]
-    B --> C[Server address]
-    C --> D[Chat · TCP 3939]
-    C --> E[Files · TCP 2323]
-    D --> F[Client handler]
-    E --> F
-    F --> G[MySQL]
-    F -->|Vellum AI| H[Ollama on localhost]
-```
+---
 
-| Read the code | Engineering question |
-| --- | --- |
-| [Network discovery](src/Network/NetworkDiscoveryManager.java) | How does a client locate the server? |
-| [Server](src/Network/Server.java) and [client handler](src/Network/ClientHandler.java) | How are the two sockets accepted and dispatched? |
-| [File handler](src/Network/FileHandler.java) | How does the transfer report progress? |
-| [Database manager](src/Network/DatabaseManager.java) | Which tables are created on startup? |
-| [Ollama service](src/Network/OllamaService.java) | Where are model requests sent? |
-| [Application entry](src/Application/Main.java) | How does the JavaFX login view load? |
+## ✨ Key Features
 
-## Evaluation setup
+### 1. Real-Time Multithreaded Messaging ⚡
+* **Architecture:** Built on a custom thread-safe Server-Client model using Java Sockets (TCP).
+* **Zero Latency:** Handles multiple concurrent clients simultaneously for both **Global (Group)** and **Private (1-on-1)** chats.
 
-Use a trusted, isolated network, a JDK 25 development environment, JavaFX, MySQL and the dependencies listed in [pom.xml](pom.xml). Use test accounts and disposable messages.
+### 2. Vellum AI Assistant 🤖
+* **Integrated Intelligence:** A built-in LLM that interacts with users in real-time.
+* **Context Awareness:** Maintains conversation memory and answers technical queries directly within the chat interface.
 
-1. Configure a local MySQL instance on port 3306. Review the connection settings before launch. The database initializer creates the schema and tables. No separate SQL dump is included.
-2. For AI chat, start Ollama and run `ollama pull llama3.2:3b`. The service expects the local chat endpoint on port 11434.
-3. Inspect the source layout in your IDE. Configure the application and network sources, keep the FXML and CSS resources accessible and launch `src/Network/Server.java` before `src/Application/Main.java`.
+### 3. Advanced Privacy & Control 🔒
+* **Delete for Me:** Removes messages from the local view and updates the database.
+* **Delete for Everyone:** Implements a custom **"Revoke Protocol"** that broadcasts a delete command to all connected clients, instantly removing the message from everyone's screen.
 
-**Build caveat.** The Maven launcher refers to `com.Vellum/com.Vellum.Main`, while the checked-in entry point is in `src/Application` with no corresponding package declaration. Verify the source roots and launch configuration before expecting a one-command Maven build.
+### 4. Smart File Sharing 📂
+* **Unlimited Transfer:** Uses **Binary Stream Processing** to transfer documents and images seamlessly.
+* **No Size Limits:** Currently supports file transfers of any size.
 
-## What to test
+### 5. Auto-Network Discovery 📡
+* **One-Click Connect:** Eliminates manual IP entry.The client scans the local network using **UDP Packet Broadcasting** to automatically find the active Vellum Server.
 
-Exchange a short message, transfer a small test file and compare the received bytes. Try two clients joining at nearly the same time. The server accepts chat and file connections in sequence, so pairing and reconnect behavior deserve explicit tests. Do not assume end-to-end encryption from the use of sockets.
+### 6. Modern UI/UX 🎨
+* **Dark Mode:** Sleek `#525252` palette designed for prolonged usage.
+* **Dynamic Interface:** Custom-styled JavaFX alerts, neon-glow avatars, and responsive chat bubbles.
 
-## Team and usage
+---
+## 📸 Screenshots
 
-| Contributor | Responsibility |
-| --- | --- |
-| [Afnan Hassan](https://github.com/Afnan-Hassan-Yousafzai) | Socket programming and backend lead |
-| Muhammad Noor Ul Eman | GUI development and event handling |
-| Muhammad Afzal Khan | AI and database development |
+| Login Screen | Global Chat |
+|:---:|:---:|
+| ![Login](ScreenShots/Login.png) | ![Global Chat](ScreenShots/GlobalChat.png) |
+| *Secure Authentication* | *Real-time Group Messaging* |
 
-Copyright © 2025 Afnan Hassan, Muhammad Noor Ul Eman and Muhammad Afzal Khan. All rights reserved. The [existing license](LICENSE) permits educational and evaluation use under its stated conditions.
+| AI Assistant | Private Chat |
+|:---:|:---:|
+| ![AI Chat](ScreenShots/AI.png) | ![Private Chat](ScreenShots/Private.png) |
+| *Embedded Vellum AI* | *Secure 1-on-1 Messaging* |
+
+| Class Diagram |
+|:------:|
+| ![Class Daigram](ScreenShots/UML.drawio.svg) |
+| *UML Diagram (Forward Engineering)* |
+---
+
+## ⚙️ Prerequisites
+Before running Vellum, ensure you have the following installed:
+
+1.  **Java Development Kit (JDK) 25** (or compatible version).
+2.  **MySQL Server** (for user data and chat logs).
+3.  **Ollama** (Required for the AI Assistant).
+    * *Vellum relies on Ollama to run the local LLM. Without this, the AI features will not work.*
+
+---
+
+## 🚀 Installation & Setup
+
+### 1. Database Setup
+* Ensure MySQL is running.
+* Import the `vellum_db.sql` file (found in the `/database` directory) into your MySQL server.
+* Update `src/DatabaseConnection.java` with your MySQL username and password.
+
+### 2. AI Engine Setup (Ollama)
+Vellum uses Ollama to power the AI assistant.
+1.  **Download Ollama:** Get it from [ollama.com](https://ollama.com).
+2.  **Pull the Model:** Open your terminal/command prompt and run the model used in Vellum :
+    ```bash
+    ollama pull llama3.2:3b
+    ```
+3.  **Start the Server:** Ensure Ollama is running in the background:
+    ```bash
+    ollama serve
+    ```
+
+### 3. Run the Application
+1.  **Clone the Repository:**
+    ```bash
+    git clone https://github.com/Afnan-Hassan-Yousafzai/Distributed-Session-Oriented-Exchange-System.git
+    ```
+2.  **Start the Server:**
+    * Navigate to `src/Network` and run `Server.java`.
+    * *The server will start listening for client connections.*
+3.  **Start the Client:**
+    * Navigate to `src/Application` and run `Main.java`.
+    * *You can launch multiple clients to test messaging.*
+
+---
+
+## 🛠️ Technical Stack
+* **Language:** Java (JDK 25)
+* **Frontend:** JavaFX with CSS (Dark Mode UI)
+* **Backend:** Custom TCP/UDP Sockets
+* **AI Backend:** Ollama API (Local LLM)
+* **Database:** MySQL
+
+---
+
+## 👥 The Team
+* **Afnan Hassan** - *Socket Programmer & Backend Lead*
+* **Muhammad Noor Ul Eman** - *GUI Developer & Event Handler*
+* **Muhammad Afzal Khan** - *AI & Database Developer*
+
+---
+
+## 🏆 Achievements
+* **1st Place Winner** - Computer Networks Competition 2025.
+* **Score:** 84/100 (Judged by 4 industry experts).
+  
+---
+*Developed with ❤️ by the Vellum Team.*
+## ⚠️ License & Usage
+This project is **Proprietary Software**.
+© 2025 Afnan Hassan , Muhammad Noor Ul Eman , Muhammad Afzal Khan. All Rights Reserved.
+
+You are welcome to view the code for educational purposes or to evaluate my skills. However, you may **not** use, modify, or distribute this code for commercial or private projects without permission. 
+See the [LICENSE](LICENSE) file for details.
